@@ -1,0 +1,97 @@
+from django.urls import reverse
+from rest_framework.test import APITestCase
+
+from accounts.models import User
+from facilities.models import Building, Facility, ServiceCategory
+from maintenance.models import Assignment, MaintenanceRequest, StatusHistory
+from notifications.models import Notification
+
+
+class CampusCareApiTests(APITestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.requester = User.objects.create_user('requester', password='Test-password-123!', role=User.Role.REQUESTER)
+        cls.other_requester = User.objects.create_user('other', password='Test-password-123!', role=User.Role.REQUESTER)
+        cls.admin = User.objects.create_user('admin', password='Test-password-123!', role=User.Role.MAINTENANCE_ADMINISTRATOR)
+        cls.technician = User.objects.create_user('technician', password='Test-password-123!', role=User.Role.TECHNICIAN)
+        building = Building.objects.create(code='API', name='API Building')
+        cls.facility = Facility.objects.create(building=building, code='101', name='Room 101')
+        cls.category = ServiceCategory.objects.create(name='Electrical')
+
+    def authenticate(self, user):
+        self.client.force_authenticate(user=user)
+
+    def test_token_login_and_current_user(self):
+        response = self.client.post(reverse('token_obtain_pair'), {
+            'username': 'requester', 'password': 'Test-password-123!'
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('access', response.data)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {response.data['access']}")
+        profile = self.client.get(reverse('current_user'))
+        self.assertEqual(profile.data['role'], User.Role.REQUESTER)
+
+    def test_anonymous_request_is_rejected(self):
+        self.assertEqual(self.client.get(reverse('request-list')).status_code, 401)
+
+    def test_requester_creates_request_with_history_and_cannot_see_other_users(self):
+        self.authenticate(self.requester)
+        created = self.client.post(reverse('request-list'), {
+            'facility': self.facility.pk, 'category': self.category.pk,
+            'title': 'Faulty outlet', 'description': 'The outlet has no power.',
+            'priority': MaintenanceRequest.Priority.URGENT,
+        })
+        self.assertEqual(created.status_code, 201)
+        request = MaintenanceRequest.objects.get(pk=created.data['id'])
+        self.assertEqual(request.requester, self.requester)
+        self.assertEqual(request.priority, MaintenanceRequest.Priority.MEDIUM)
+        self.assertEqual(StatusHistory.objects.filter(request=request).count(), 1)
+        self.authenticate(self.other_requester)
+        self.assertEqual(self.client.get(reverse('request-detail', args=[request.pk])).status_code, 404)
+
+    def test_admin_assigns_technician_and_technician_resolves(self):
+        request = MaintenanceRequest.objects.create(
+            requester=self.requester, facility=self.facility, category=self.category,
+            title='Broken light', description='Light is broken.',
+            status=MaintenanceRequest.Status.UNDER_REVIEW,
+        )
+        self.authenticate(self.admin)
+        assigned = self.client.post(reverse('assignment-assign'), {
+            'request': request.pk, 'technician': self.technician.pk,
+        })
+        self.assertEqual(assigned.status_code, 201)
+        request.refresh_from_db()
+        self.assertEqual(request.status, MaintenanceRequest.Status.ASSIGNED)
+        self.assertTrue(Assignment.objects.filter(request=request, technician=self.technician, is_active=True).exists())
+        self.authenticate(self.technician)
+        response = self.client.post(reverse('request-transition', args=[request.pk]), {'status': 'in_progress'})
+        self.assertEqual(response.status_code, 200)
+        response = self.client.post(reverse('request-transition', args=[request.pk]), {'status': 'resolved'})
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNotNone(MaintenanceRequest.objects.get(pk=request.pk).resolved_at)
+
+    def test_requester_cannot_assign_or_change_another_request(self):
+        request = MaintenanceRequest.objects.create(
+            requester=self.other_requester, facility=self.facility, category=self.category,
+            title='Leaking pipe', description='Pipe leaks.',
+        )
+        self.authenticate(self.requester)
+        self.assertEqual(self.client.post(reverse('assignment-assign'), {
+            'request': request.pk, 'technician': self.technician.pk,
+        }).status_code, 403)
+        self.assertEqual(self.client.post(reverse('request-transition', args=[request.pk]), {
+            'status': 'cancelled',
+        }).status_code, 404)
+
+    def test_notifications_are_private_and_mark_read(self):
+        notification = Notification.objects.create(
+            recipient=self.requester, notification_type=Notification.Type.GENERAL,
+            title='Maintenance update', message='A request was updated.',
+        )
+        self.authenticate(self.other_requester)
+        self.assertEqual(self.client.get(reverse('notification-detail', args=[notification.pk])).status_code, 404)
+        self.authenticate(self.requester)
+        response = self.client.post(reverse('notification-mark-read', args=[notification.pk]))
+        self.assertEqual(response.status_code, 200)
+        notification.refresh_from_db()
+        self.assertTrue(notification.is_read)

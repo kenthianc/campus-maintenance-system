@@ -6,6 +6,8 @@ All notable CampusCare project changes are recorded here.
 
 ### Added
 
+- Core REST API with JWT authentication, role-scoped requests and assignments, facility catalogs, notifications, filtering, pagination, and OpenAPI documentation.
+- Six API integration tests.
 - Project documentation and AI-assisted development guidance.
 - Enforced maintenance request status-transition service with atomic history creation.
 - Idempotent realistic development seed command.

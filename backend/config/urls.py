@@ -15,8 +15,30 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin
-from django.urls import path
+from django.urls import include, path
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
+from rest_framework.routers import DefaultRouter
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+
+from accounts.views import CurrentUserView
+from facilities.views import BuildingViewSet, FacilityViewSet, ServiceCategoryViewSet
+from maintenance.views import AssignmentViewSet, MaintenanceRequestViewSet
+from notifications.views import NotificationViewSet
+
+router = DefaultRouter()
+router.register('buildings', BuildingViewSet)
+router.register('facilities', FacilityViewSet)
+router.register('categories', ServiceCategoryViewSet)
+router.register('requests', MaintenanceRequestViewSet, basename='request')
+router.register('assignments', AssignmentViewSet, basename='assignment')
+router.register('notifications', NotificationViewSet, basename='notification')
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('api/auth/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
+    path('api/auth/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
+    path('api/me/', CurrentUserView.as_view(), name='current_user'),
+    path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
+    path('api/docs/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
+    path('api/', include(router.urls)),
 ]

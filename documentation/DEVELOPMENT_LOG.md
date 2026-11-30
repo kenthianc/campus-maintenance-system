@@ -56,5 +56,15 @@
 ## Known limitations
 
 - The Flutter application is still the generated counter sample.
-- Authentication endpoints and role permission classes are pending.
+- File upload endpoints and broader administrator management endpoints are pending.
 - Upload validation and notification delivery behavior are pending.
+
+## 2026-11-30 — Core REST API
+
+- Added JWT login and refresh endpoints and current-user details.
+- Added authenticated facility catalogs, role-scoped requests and assignments, and personal notifications.
+- Routed status updates through the transactional workflow service.
+- Added page-number pagination, filters, and OpenAPI documentation.
+- Passed 13 backend tests using the temporary PostgreSQL test database.
+- Confirmed no missing or unapplied migrations.
+- Generated the OpenAPI schema with no errors and one enum naming warning.

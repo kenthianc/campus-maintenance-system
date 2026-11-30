@@ -21,16 +21,19 @@ Last updated on November 30, 2026.
 - Realistic development data created for users, facilities, requests, assignments, histories, and notifications.
 - Atomic request status-transition rules implemented.
 - Seven backend model and workflow tests added and passed.
+- JWT login, refresh, current-user, facility catalog, request, assignment, and notification API endpoints implemented.
+- Role-scoped API access and page-number pagination configured.
+- Thirteen backend tests passed, including API integration tests.
 - Flutter static analysis completed with no issues.
 - Existing Flutter counter widget test passed.
 
 ## Pending
 
-- Implement authentication endpoints and role permissions.
-- Implement API serializers, views, filters, pagination, and URLs.
+- Implement file upload endpoints and notification delivery.
+- Add broader administrator management endpoints as the web interface is built.
 - Implement the Maintenance Administrator web interface.
 - Replace the Flutter counter sample with CampusCare screens.
-- Add API authentication, permission, serializer, and endpoint tests.
+- Expand API tests for additional edge cases and administrator workflows.
 - Add file upload validation and notification delivery behavior.
 - Define deployment configuration and production security settings.
 
@@ -46,6 +49,8 @@ The development dataset contains 37 users, 8 buildings, 40 facilities, 10 catego
 - `manage.py makemigrations --check --dry-run` reported no changes.
 - `manage.py migrate --check` reported no unapplied migrations.
 - `manage.py test` passed all seven backend tests using a temporary PostgreSQL test database.
+- `manage.py test` passed all thirteen backend tests after API implementation.
+- OpenAPI schema generation completed with no errors and one enum naming warning.
 - Two consecutive `seed_demo_data` runs produced identical record counts.
 - `flutter analyze` reported no issues.
 - `flutter test` passed the existing counter widget test.

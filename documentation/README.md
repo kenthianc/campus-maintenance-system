@@ -6,6 +6,7 @@ This directory is the maintained reference for development and academic project 
 
 - [Project Status](PROJECT_STATUS.md) records completed, pending, and verified work.
 - [Architecture](ARCHITECTURE.md) describes system components and responsibilities.
+- [API](API.md) lists endpoints and role access.
 - [Data Model](DATA_MODEL.md) describes entities and relationships.
 - [Development Setup](DEVELOPMENT_SETUP.md) explains local installation and startup.
 - [Testing](TESTING.md) defines verification commands and current coverage.

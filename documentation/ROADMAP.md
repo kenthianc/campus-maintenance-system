@@ -23,11 +23,15 @@ Status: complete
 
 ## Part 5 — REST API and authentication
 
-1. Configure Django REST Framework and JWT settings.
-2. Add authentication and token refresh endpoints.
-3. Implement serializers and role-based permissions.
-4. Implement request, assignment, facility, and notification endpoints.
-5. Add filtering, pagination, schema documentation, and API tests.
+Status: core scope complete
+
+- Django REST Framework and JWT settings configured
+- Login, refresh, and current-user endpoints implemented
+- Request, assignment, facility catalog, and notification endpoints implemented
+- Role-scoped access, filtering, pagination, and schema documentation added
+- API integration tests added
+
+File upload and administrator management endpoints remain for the next implementation stage.
 
 ## Part 6 — Maintenance Administrator web interface
 
