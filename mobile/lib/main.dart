@@ -81,9 +81,27 @@ class CampusCareApi {
       }
     }
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw Exception('Request failed (${response.statusCode})');
+      throw Exception(_errorMessage(response));
     }
     return jsonDecode(response.body);
+  }
+
+  String _errorMessage(http.Response response) {
+    try {
+      final payload = jsonDecode(response.body);
+      if (payload is Map<String, dynamic>) {
+        final detail = payload['detail'];
+        if (detail is String && detail.isNotEmpty) return detail;
+        if (payload.isNotEmpty) {
+          return payload.entries
+              .map((entry) => '${entry.key}: ${entry.value}')
+              .join('; ');
+        }
+      }
+    } on FormatException {
+      // Malformed or non-JSON responses use the HTTP status fallback.
+    }
+    return 'Request failed (${response.statusCode})';
   }
 
   Future<http.Response> request(String method, String path, Map<String, dynamic>? body) {
@@ -230,7 +248,11 @@ class _RequestListPageState extends State<RequestListPage> {
                   title: Text(item['title'] as String),
                   subtitle: Text('${item['reference_number']} · ${item['status']}'),
                   onTap: () => Navigator.push(context, MaterialPageRoute<void>(
-                    builder: (_) => RequestDetailPage(api: widget.api, request: item as Map<String, dynamic>),
+                    builder: (_) => RequestDetailPage(
+                      api: widget.api,
+                      request: item as Map<String, dynamic>,
+                      userRole: profile?['role'] as String? ?? '',
+                    ),
                   )).then((_) => reload()),
                 )),
               ])),
@@ -243,28 +265,139 @@ class _RequestListPageState extends State<RequestListPage> {
       );
 }
 
-class RequestDetailPage extends StatelessWidget {
-  const RequestDetailPage({super.key, required this.api, required this.request});
+class RequestDetailPage extends StatefulWidget {
+  const RequestDetailPage({
+    super.key,
+    required this.api,
+    required this.request,
+    required this.userRole,
+  });
   final CampusCareApi api;
   final Map<String, dynamic> request;
+  final String userRole;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(request['reference_number'] as String)),
-    body: ListView(padding: const EdgeInsets.all(20), children: [
-      Text(request['title'] as String, style: Theme.of(context).textTheme.headlineSmall),
-      const SizedBox(height: 8),
-      Text('Status: ${request['status']}'),
-      Text('Priority: ${request['priority']}'),
-      const SizedBox(height: 20),
-      Text(request['description'] as String),
-      const SizedBox(height: 24),
-      Text('Status history', style: Theme.of(context).textTheme.titleMedium),
-      for (final entry in request['status_history'] as List<dynamic>) ListTile(
-        title: Text(entry['new_status'] as String), subtitle: Text(entry['notes'] as String),
+  State<RequestDetailPage> createState() => _RequestDetailPageState();
+}
+
+class _RequestDetailPageState extends State<RequestDetailPage> {
+  late Map<String, dynamic> request = widget.request;
+  bool updatingStatus = false;
+  String? actionError;
+
+  String get status => request['status'] as String;
+
+  String statusLabel(String value) => switch (value) {
+        'assigned' => 'Assigned',
+        'in_progress' => 'In progress',
+        'on_hold' => 'On hold',
+        'resolved' => 'Resolved',
+        _ => value,
+      };
+
+  Future<void> changeStatus(String newStatus) async {
+    final oldLabel = statusLabel(status);
+    final newLabel = statusLabel(newStatus);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('$newLabel request?'),
+        content: Text('Change status from $oldLabel to $newLabel?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Confirm'),
+          ),
+        ],
       ),
-    ]),
-  );
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() { updatingStatus = true; actionError = null; });
+    try {
+      final updated = await widget.api.post(
+        '/requests/${request['id']}/transition/',
+        {'status': newStatus},
+      ) as Map<String, dynamic>;
+      if (!mounted) return;
+      setState(() => request = updated);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Request marked $newLabel.')),
+      );
+    } catch (exception) {
+      if (!mounted) return;
+      final message = exception.toString().replaceFirst('Exception: ', '');
+      setState(() => actionError = message);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not update request: $message')),
+      );
+    } finally {
+      if (mounted) setState(() => updatingStatus = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canStartWork = widget.userRole == 'technician' &&
+        (status == 'assigned' || status == 'on_hold');
+    final canPutOnHold = widget.userRole == 'technician' &&
+        (status == 'assigned' || status == 'in_progress');
+    final canResolve = widget.userRole == 'technician' && status == 'in_progress';
+
+    return Scaffold(
+      appBar: AppBar(title: Text(request['reference_number'] as String)),
+      body: ListView(padding: const EdgeInsets.all(20), children: [
+        Text(request['title'] as String, style: Theme.of(context).textTheme.headlineSmall),
+        const SizedBox(height: 8),
+        Text('Status: ${statusLabel(status)}'),
+        Text('Priority: ${request['priority']}'),
+        const SizedBox(height: 20),
+        Text(request['description'] as String),
+        if (canStartWork || canPutOnHold || canResolve) ...[
+          const SizedBox(height: 24),
+          Text('Technician actions', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            if (canStartWork)
+              FilledButton(
+                onPressed: updatingStatus ? null : () => changeStatus('in_progress'),
+                child: const Text('Start work'),
+              ),
+            if (canPutOnHold)
+              OutlinedButton(
+                onPressed: updatingStatus ? null : () => changeStatus('on_hold'),
+                child: const Text('Put on hold'),
+              ),
+            if (canResolve)
+              FilledButton(
+                onPressed: updatingStatus ? null : () => changeStatus('resolved'),
+                child: const Text('Mark resolved'),
+              ),
+          ]),
+          if (updatingStatus) const LinearProgressIndicator(),
+          if (actionError != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                actionError!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
+        ],
+        const SizedBox(height: 24),
+        Text('Status history', style: Theme.of(context).textTheme.titleMedium),
+        for (final entry in request['status_history'] as List<dynamic>)
+          ListTile(
+            title: Text(entry['new_status'] as String),
+            subtitle: Text(entry['notes'] as String),
+          ),
+      ]),
+    );
+  }
 }
 
 class NewRequestPage extends StatefulWidget {

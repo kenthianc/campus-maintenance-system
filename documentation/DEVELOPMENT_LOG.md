@@ -74,6 +74,13 @@
 - Ran the deployment check and recorded seven warnings for the development configuration.
 - Added demonstration, backup, and production preparation instructions.
 
+## 2026-12-01 — Technician mobile status updates
+
+- Added confirmation-protected Technician actions to start assigned work, put active work on hold, and mark in-progress work resolved.
+- Added success and error feedback and hid work actions from non-Technician roles.
+- Added focused Flutter widget tests for successful updates, failed updates, and role-based visibility.
+- Passed `flutter analyze` with no issues and all four Flutter widget tests.
+
 ## 2026-11-30 — Maintenance Administrator web workflow
 
 - Added a Bootstrap dashboard, searchable request queue, and request detail page.

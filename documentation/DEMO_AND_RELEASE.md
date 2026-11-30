@@ -6,7 +6,7 @@
 2. Start the Pixel 6 emulator and run `flutter run -d emulator-5554` from `mobile`.
 3. Sign in as a Requester and submit a request with a facility, category, title, and description.
 4. Sign in as a Maintenance Administrator at `http://127.0.0.1:8000/dashboard/`. Review the request and assign a Technician.
-5. Sign in as that Technician in the Android app to view the assigned request. Use the API documentation at `/api/docs/` to demonstrate status changes until the mobile work update screen is added.
+5. Sign in as that Technician in the Android app, open the assigned request, and use **Start work**, **Put on hold**, and **Mark resolved** as appropriate. Confirm each status change in the request detail.
 6. Return to the administrator dashboard to verify status history and close a resolved request.
 
 The seeded dataset contains 8 buildings, 40 facilities, 10 categories, and 72 requests. Development passwords are stored in the ignored `backend/.env` file. The local custom accounts created for the Requester and Technician can also be used.
