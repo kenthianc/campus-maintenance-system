@@ -23,6 +23,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from accounts.views import CurrentUserView
 from facilities.views import BuildingViewSet, FacilityViewSet, ServiceCategoryViewSet
 from maintenance.views import AssignmentViewSet, MaintenanceRequestViewSet
+from maintenance import web
 from notifications.views import NotificationViewSet
 
 router = DefaultRouter()
@@ -35,6 +36,11 @@ router.register('notifications', NotificationViewSet, basename='notification')
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('dashboard/', web.dashboard, name='web-dashboard'),
+    path('requests/', web.request_list, name='web-request-list'),
+    path('requests/<int:pk>/', web.request_detail, name='web-request-detail'),
+    path('requests/<int:pk>/assign/', web.assign_request, name='web-request-assign'),
+    path('requests/<int:pk>/status/', web.change_status, name='web-request-status'),
     path('api/auth/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('api/auth/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
     path('api/me/', CurrentUserView.as_view(), name='current_user'),

@@ -6,6 +6,7 @@ All notable CampusCare project changes are recorded here.
 
 ### Added
 
+- Maintenance Administrator dashboard and request workflow using Django Templates and Bootstrap.
 - Core REST API with JWT authentication, role-scoped requests and assignments, facility catalogs, notifications, filtering, pagination, and OpenAPI documentation.
 - Six API integration tests.
 - Project documentation and AI-assisted development guidance.

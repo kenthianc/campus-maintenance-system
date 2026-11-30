@@ -35,11 +35,14 @@ File upload and administrator management endpoints remain for the next implement
 
 ## Part 6 — Maintenance Administrator web interface
 
-1. Add the shared Django template structure and Bootstrap.
-2. Implement dashboard summaries and request queues.
-3. Implement facility, category, user, and technician management.
-4. Implement assignment and status workflows.
-5. Add responsive and accessibility checks.
+Status: core request workflow complete
+
+- Shared Django templates and Bootstrap layout added
+- Dashboard summaries and searchable request queue added
+- Request detail, technician assignment, and status forms added
+- Login and Maintenance Administrator access enforced
+
+Facility, category, and user management remain available through Django Admin. Dedicated pages and broader responsive checks remain for a later iteration.
 
 ## Part 7 — Flutter Android application
 

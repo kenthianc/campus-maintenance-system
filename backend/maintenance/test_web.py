@@ -1,0 +1,67 @@
+from django.test import TestCase
+from django.urls import reverse
+
+from accounts.models import User
+from facilities.models import Building, Facility, ServiceCategory
+from maintenance.models import Assignment, MaintenanceRequest, StatusHistory
+
+
+class AdministratorWebTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.admin = User.objects.create_user(
+            username='web.admin', password='Test-password-123!',
+            role=User.Role.MAINTENANCE_ADMINISTRATOR,
+        )
+        cls.requester = User.objects.create_user(
+            username='web.requester', password='Test-password-123!', role=User.Role.REQUESTER,
+        )
+        cls.technician = User.objects.create_user(
+            username='web.technician', password='Test-password-123!', role=User.Role.TECHNICIAN,
+        )
+        building = Building.objects.create(code='WEB', name='Web Building')
+        facility = Facility.objects.create(building=building, code='101', name='Room 101')
+        category = ServiceCategory.objects.create(name='Electrical')
+        cls.item = MaintenanceRequest.objects.create(
+            requester=cls.requester, facility=facility, category=category,
+            title='Broken light', description='The ceiling light does not work.',
+            status=MaintenanceRequest.Status.UNDER_REVIEW,
+        )
+
+    def test_dashboard_requires_administrator(self):
+        url = reverse('web-dashboard')
+        self.assertEqual(self.client.get(url).status_code, 302)
+        self.client.force_login(self.requester)
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.client.force_login(self.admin)
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Broken light')
+
+    def test_assign_and_status_update(self):
+        self.client.force_login(self.admin)
+        detail = reverse('web-request-detail', args=[self.item.pk])
+        self.assertEqual(self.client.get(detail).status_code, 200)
+        response = self.client.post(reverse('web-request-assign', args=[self.item.pk]), {
+            'technician': self.technician.pk,
+        })
+        self.assertRedirects(response, detail)
+        self.item.refresh_from_db()
+        self.assertEqual(self.item.status, MaintenanceRequest.Status.ASSIGNED)
+        self.assertTrue(Assignment.objects.filter(request=self.item, technician=self.technician, is_active=True).exists())
+        response = self.client.post(reverse('web-request-status', args=[self.item.pk]), {
+            'status': MaintenanceRequest.Status.IN_PROGRESS,
+            'notes': 'Technician started work.',
+        })
+        self.assertRedirects(response, detail)
+        self.item.refresh_from_db()
+        self.assertEqual(self.item.status, MaintenanceRequest.Status.IN_PROGRESS)
+        self.assertTrue(StatusHistory.objects.filter(request=self.item, new_status=self.item.status).exists())
+
+    def test_requester_cannot_assign_through_web(self):
+        self.client.force_login(self.requester)
+        response = self.client.post(reverse('web-request-assign', args=[self.item.pk]), {
+            'technician': self.technician.pk,
+        })
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(Assignment.objects.filter(request=self.item).exists())

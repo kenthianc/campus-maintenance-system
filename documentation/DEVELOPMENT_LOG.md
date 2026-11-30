@@ -59,6 +59,12 @@
 - File upload endpoints and broader administrator management endpoints are pending.
 - Upload validation and notification delivery behavior are pending.
 
+## 2026-11-30 — Maintenance Administrator web workflow
+
+- Added a Bootstrap dashboard, searchable request queue, and request detail page.
+- Added role-protected technician assignment and status forms.
+- Added browser workflow tests for access control and request actions.
+
 ## 2026-11-30 — Core REST API
 
 - Added JWT login and refresh endpoints and current-user details.
