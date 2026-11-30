@@ -63,8 +63,16 @@
 - Added HTTP API access, secure token storage, refresh handling, and a configurable API URL.
 - Added Requester submission and role-scoped request lists.
 - Passed Flutter analysis and the sign-in widget test.
-- File upload endpoints and broader administrator management endpoints are pending.
-- Upload validation and notification delivery behavior are pending.
+- Broader administrator management endpoints and notification delivery remain pending.
+
+## 2026-12-01 — Part 8 integration checks
+
+- Added authenticated request attachment upload and download with format and size validation.
+- Added role workflow and attachment privacy tests using a temporary PostgreSQL test database and temporary media directory.
+- Passed 18 backend tests, Flutter analysis, and the Flutter widget test.
+- Confirmed no missing or unapplied migrations.
+- Ran the deployment check and recorded seven warnings for the development configuration.
+- Added demonstration, backup, and production preparation instructions.
 
 ## 2026-11-30 — Maintenance Administrator web workflow
 

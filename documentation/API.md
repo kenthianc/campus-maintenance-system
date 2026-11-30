@@ -10,6 +10,8 @@ The API is available under `/api/`. Protected endpoints require `Authorization: 
 | `/api/buildings/`, `/api/facilities/`, `/api/categories/` | GET | Any authenticated user |
 | `/api/requests/` | GET | Requester sees own, Technician sees active assignments, Administrator sees all |
 | `/api/requests/` | POST | Requester |
+| `/api/requests/{id}/attachments/` | GET, POST | Users who can access the request |
+| `/api/requests/{id}/attachments/{attachment_id}/download/` | GET | Users who can access the request |
 | `/api/requests/{id}/transition/` | POST | Allowed role and status transition |
 | `/api/assignments/` | GET | Technician sees own, Administrator sees all |
 | `/api/assignments/assign/` | POST | Maintenance Administrator |
@@ -20,4 +22,4 @@ Collection responses use page-number pagination with 20 records per page. Reques
 
 The OpenAPI document is at `/api/schema/` and interactive documentation is at `/api/docs/`.
 
-The API currently covers the core request and assignment workflow. File upload endpoints, notification delivery, and broader administrator management endpoints are planned separately.
+Attachment uploads use multipart form data with a `file` field and optional `caption`. Accepted formats are PNG, JPEG, and PDF up to 5 MB. Downloads require authentication and request access. Notification delivery and broader administrator management endpoints remain planned.

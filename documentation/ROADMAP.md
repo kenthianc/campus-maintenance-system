@@ -56,8 +56,10 @@ Technician work updates, attachments, notifications, and broader widget coverage
 
 ## Part 8 — Integration and final verification
 
-1. Test complete role workflows.
-2. Verify permissions and invalid transitions.
-3. Test uploads, failures, and reconnection behavior.
-4. Prepare demonstration data and academic documentation.
-5. Complete deployment and backup procedures.
+Status: verification in progress
+
+- Backend role workflow, permission, invalid transition, upload, and download tests passed.
+- Flutter analysis and widget test passed.
+- Demonstration and database backup instructions documented.
+
+The interactive Android workflow, mobile reconnection behavior, Technician work update screen, notification delivery, and production hosting verification remain pending.

@@ -1,5 +1,8 @@
 from django.urls import reverse
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import override_settings
 from rest_framework.test import APITestCase
+from tempfile import TemporaryDirectory
 
 from accounts.models import User
 from facilities.models import Building, Facility, ServiceCategory
@@ -95,3 +98,56 @@ class CampusCareApiTests(APITestCase):
         self.assertEqual(response.status_code, 200)
         notification.refresh_from_db()
         self.assertTrue(notification.is_read)
+
+    def test_complete_role_workflow_and_invalid_transition(self):
+        self.authenticate(self.requester)
+        created = self.client.post(reverse('request-list'), {
+            'facility': self.facility.pk, 'category': self.category.pk,
+            'title': 'Classroom lights are flickering', 'description': 'The ceiling lights flicker during class.',
+        })
+        self.assertEqual(created.status_code, 201)
+        request_id = created.data['id']
+        self.authenticate(self.admin)
+        review = self.client.post(reverse('request-transition', args=[request_id]), {'status': 'under_review'})
+        self.assertEqual(review.status_code, 200)
+        assigned = self.client.post(reverse('assignment-assign'), {
+            'request': request_id, 'technician': self.technician.pk,
+        })
+        self.assertEqual(assigned.status_code, 201)
+        self.authenticate(self.technician)
+        self.assertEqual(self.client.post(reverse('request-transition', args=[request_id]), {
+            'status': 'closed',
+        }).status_code, 403)
+        for new_status in ('in_progress', 'resolved'):
+            self.assertEqual(self.client.post(reverse('request-transition', args=[request_id]), {
+                'status': new_status,
+            }).status_code, 200)
+        self.authenticate(self.admin)
+        self.assertEqual(self.client.post(reverse('request-transition', args=[request_id]), {
+            'status': 'closed',
+        }).status_code, 200)
+        self.assertEqual(StatusHistory.objects.filter(request_id=request_id).count(), 6)
+
+    def test_upload_validation_and_request_privacy(self):
+        request = MaintenanceRequest.objects.create(
+            requester=self.requester, facility=self.facility, category=self.category,
+            title='Broken fixture', description='The fixture is broken.',
+        )
+        upload_url = reverse('request-attachments', args=[request.pk])
+        with TemporaryDirectory() as directory, override_settings(MEDIA_ROOT=directory):
+            self.authenticate(self.requester)
+            invalid = SimpleUploadedFile('bad.png', b'not a PNG', content_type='image/png')
+            self.assertEqual(self.client.post(upload_url, {'file': invalid}, format='multipart').status_code, 400)
+            oversized = SimpleUploadedFile('large.pdf', b'%PDF-' + b'x' * (5 * 1024 * 1024), content_type='application/pdf')
+            self.assertEqual(self.client.post(upload_url, {'file': oversized}, format='multipart').status_code, 400)
+            valid = SimpleUploadedFile('evidence.pdf', b'%PDF-1.4\nexample', content_type='application/pdf')
+            uploaded = self.client.post(upload_url, {'file': valid}, format='multipart')
+            self.assertEqual(uploaded.status_code, 201)
+            download_url = reverse('request-download-attachment', args=[request.pk, uploaded.data['id']])
+            self.authenticate(self.other_requester)
+            self.assertEqual(self.client.get(upload_url).status_code, 404)
+            self.assertEqual(self.client.get(download_url).status_code, 404)
+            self.authenticate(self.requester)
+            download = self.client.get(download_url)
+            self.assertEqual(download.status_code, 200)
+            download.close()

@@ -2,7 +2,31 @@ from rest_framework import serializers
 
 from facilities.models import Facility, ServiceCategory
 
-from .models import Assignment, MaintenanceRequest, StatusHistory
+from .models import Assignment, Attachment, MaintenanceRequest, StatusHistory
+
+
+class AttachmentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Attachment
+        fields = ('id', 'attachment_type', 'caption', 'uploaded_by', 'uploaded_at')
+        read_only_fields = fields
+
+
+class AttachmentUploadSerializer(serializers.Serializer):
+    file = serializers.FileField()
+    caption = serializers.CharField(max_length=255, required=False, allow_blank=True)
+
+    def validate_file(self, file):
+        if file.size > 5 * 1024 * 1024:
+            raise serializers.ValidationError('File must be 5 MB or smaller.')
+        extension = file.name.rsplit('.', 1)[-1].lower() if '.' in file.name else ''
+        signatures = {'png': (b'\x89PNG\r\n\x1a\n',), 'jpg': (b'\xff\xd8\xff',),
+                      'jpeg': (b'\xff\xd8\xff',), 'pdf': (b'%PDF-',)}
+        prefix = file.read(8)
+        file.seek(0)
+        if extension not in signatures or not any(prefix.startswith(value) for value in signatures[extension]):
+            raise serializers.ValidationError('Upload a PNG, JPEG, or PDF file.')
+        return file
 
 
 class StatusHistorySerializer(serializers.ModelSerializer):

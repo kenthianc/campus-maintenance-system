@@ -26,17 +26,19 @@ Last updated on December 1, 2026.
 - Thirteen backend tests passed, including API integration tests.
 - Maintenance Administrator dashboard, request queue, request detail, assignment, and status forms implemented.
 - Flutter sign-in, secure token storage, request lists, details, and Requester submission implemented.
+- Authenticated PNG, JPEG, and PDF uploads and downloads added with request access checks.
+- Eighteen backend tests and the Flutter widget test passed during Part 8 verification.
 - Flutter static analysis completed with no issues.
 - Existing Flutter counter widget test passed.
 
 ## Pending
 
-- Implement file upload endpoints and notification delivery.
+- Implement notification delivery.
 - Add broader administrator management endpoints as the web interface is built.
 - Expand the Maintenance Administrator web interface with facility, category, and user management.
 - Add Technician status updates, attachments, and notifications to Flutter.
 - Expand API tests for additional edge cases and administrator workflows.
-- Add file upload validation and notification delivery behavior.
+- Add mobile attachment capture and notification delivery behavior.
 - Define deployment configuration and production security settings.
 
 ## Database state
@@ -56,3 +58,4 @@ The development dataset contains 37 users, 8 buildings, 40 facilities, 10 catego
 - Two consecutive `seed_demo_data` runs produced identical record counts.
 - `flutter analyze` reported no issues.
 - `flutter test` passed the existing counter widget test.
+- `manage.py check --deploy` reported seven warnings for the local development configuration.

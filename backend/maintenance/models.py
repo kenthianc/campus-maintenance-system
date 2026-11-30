@@ -11,7 +11,8 @@ def generate_reference_number():
 
 
 def request_attachment_path(instance, filename):
-    return f"maintenance_requests/{instance.request.reference_number}/{filename}"
+    extension = filename.rsplit('.', 1)[-1].lower()
+    return f"maintenance_requests/{instance.request.reference_number}/{uuid.uuid4().hex}.{extension}"
 
 
 class MaintenanceRequest(models.Model):

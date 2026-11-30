@@ -1,15 +1,20 @@
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
+from django.http import FileResponse
 from rest_framework import serializers, status
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.viewsets import ModelViewSet, ReadOnlyModelViewSet
 
 from accounts.models import User
 
-from .models import Assignment, MaintenanceRequest, StatusHistory
-from .serializers import AssignmentSerializer, MaintenanceRequestSerializer, StatusTransitionSerializer
+from .models import Assignment, Attachment, MaintenanceRequest, StatusHistory
+from .serializers import (
+    AssignmentSerializer, AttachmentSerializer, AttachmentUploadSerializer,
+    MaintenanceRequestSerializer, StatusTransitionSerializer,
+)
 from .services import transition_request
 
 
@@ -69,6 +74,35 @@ class MaintenanceRequestViewSet(ModelViewSet):
         except DjangoValidationError as error:
             raise serializers.ValidationError(error.message_dict) from error
         return Response(self.get_serializer(updated).data)
+
+    @action(detail=True, methods=('get', 'post'), parser_classes=(MultiPartParser, FormParser))
+    def attachments(self, request, pk=None):
+        maintenance_request = self.get_object()
+        if request.method == 'GET':
+            records = maintenance_request.attachments.all()
+            return Response(AttachmentSerializer(records, many=True).data)
+        if maintenance_request.status in {
+            MaintenanceRequest.Status.CLOSED, MaintenanceRequest.Status.CANCELLED,
+        }:
+            raise serializers.ValidationError({'file': 'This request no longer accepts attachments.'})
+        form = AttachmentUploadSerializer(data=request.data)
+        form.is_valid(raise_exception=True)
+        uploaded = form.validated_data['file']
+        attachment = Attachment.objects.create(
+            request=maintenance_request, uploaded_by=request.user,
+            file=uploaded, caption=form.validated_data.get('caption', ''),
+            attachment_type=Attachment.Type.DOCUMENT if uploaded.name.lower().endswith('.pdf') else Attachment.Type.PHOTO,
+        )
+        return Response(AttachmentSerializer(attachment).data, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=('get',), url_path=r'attachments/(?P<attachment_id>\d+)/download')
+    def download_attachment(self, request, pk=None, attachment_id=None):
+        maintenance_request = self.get_object()
+        attachment = maintenance_request.attachments.filter(pk=attachment_id).first()
+        if attachment is None:
+            from rest_framework.exceptions import NotFound
+            raise NotFound()
+        return FileResponse(attachment.file.open('rb'), as_attachment=True)
 
 
 class AssignmentViewSet(ReadOnlyModelViewSet):

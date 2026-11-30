@@ -15,5 +15,6 @@ This directory is the maintained reference for development and academic project 
 - [Decisions](DECISIONS.md) records important technical choices.
 - [Development Log](DEVELOPMENT_LOG.md) provides a chronological work record.
 - [Roadmap](ROADMAP.md) lists the planned implementation stages.
+- [Demonstration and Release](DEMO_AND_RELEASE.md) covers the local walkthrough, backup, and deployment preparation.
 
 Update the relevant documents in the same commit as a material code or architecture change.
