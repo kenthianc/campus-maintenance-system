@@ -8,6 +8,15 @@ The app now supports sign-in, secure token storage, request lists and details, a
 
 For the Android emulator, run Django with `python manage.py runserver 0.0.0.0:8000`. The default API URL is `http://10.0.2.2:8000/api`. Override it with `--dart-define=API_BASE_URL=<url>`.
 
+## Open the app on the Pixel 6 emulator
+
+1. From `backend`, run `.\venv\Scripts\python.exe manage.py runserver 0.0.0.0:8000`.
+2. If needed, start the emulator with `flutter emulators --launch Pixel_6_-_CampusCare_Emulator`.
+3. From `mobile`, run `flutter run -d emulator-5554`. The installed app appears as **CampusCare**.
+4. Sign in as `juan.delos-santos` for a Requester or `tech.angelo.reyes` for a Technician. Their password is `CAMPUSCARE_DEMO_PASSWORD` in the ignored `backend/.env` file.
+
+Open the administrator interface at `http://127.0.0.1:8000/dashboard/` in your computer browser.
+
 ## Planned Requester features
 
 - Sign in and manage a basic profile
@@ -32,4 +41,4 @@ flutter test
 flutter run
 ```
 
-The Android application identifier is `com.campuscare.mobile`. API configuration and secure authentication storage will be added with the REST API integration.
+The Android application identifier is `com.campuscare.mobile`. API configuration and secure authentication storage are implemented. Android debug builds allow local HTTP for emulator development.
