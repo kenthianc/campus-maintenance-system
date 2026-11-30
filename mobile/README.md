@@ -1,17 +1,33 @@
-# mobile
+# CampusCare Mobile
 
-A new Flutter project.
+This Flutter application will provide the CampusCare Android interface for Requesters and Technicians.
 
-## Getting Started
+## Current state
 
-This project is a starting point for a Flutter application.
+The project currently contains Flutter's generated counter application. Flutter analysis and the generated counter widget test pass.
 
-A few resources to get you started if this is your first Flutter project:
+## Planned Requester features
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+- Sign in and manage a basic profile
+- Submit a maintenance request with a location, category, description, and attachments
+- Track request status and history
+- Receive request notifications
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Planned Technician features
+
+- View active assignments
+- Accept an assignment
+- Update work status and notes
+- Upload completion evidence
+- Mark work as resolved
+
+## Development commands
+
+```powershell
+flutter pub get
+flutter analyze
+flutter test
+flutter run
+```
+
+The Android application identifier is `com.campuscare.mobile`. API configuration and secure authentication storage will be added with the REST API integration.
