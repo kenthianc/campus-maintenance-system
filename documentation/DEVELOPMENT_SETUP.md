@@ -17,6 +17,7 @@ DB_USER
 DB_PASSWORD
 DB_HOST
 DB_PORT
+CAMPUSCARE_DEMO_PASSWORD
 ```
 
 ### Activate the virtual environment
@@ -51,6 +52,28 @@ python manage.py migrate
 ```powershell
 python manage.py createsuperuser
 ```
+
+The existing development database already contains the seeded `admin.campuscare` superuser. Its local password is the value of `CAMPUSCARE_DEMO_PASSWORD` in `backend/.env`.
+
+### Create or refresh development data
+
+```powershell
+python manage.py seed_demo_data
+```
+
+The command is deterministic and idempotent. It creates or updates:
+
+- 3 Maintenance Administrators
+- 10 Technicians with different specialties
+- 24 Requesters from student, faculty, and staff departments
+- 8 campus buildings and 40 facilities
+- 10 maintenance categories
+- 72 requests with varied priorities and lifecycle states
+- 54 technician assignments
+- 272 status-history records
+- 126 notifications
+
+Useful demo usernames include `admin.campuscare`, `tech.angelo.reyes`, and `juan.delos-santos`. All seeded users share the local demo password stored in `.env`.
 
 ### Run the backend
 

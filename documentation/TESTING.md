@@ -44,3 +44,15 @@ flutter test
 - Flutter authentication, request submission, and technician workflows
 
 Record the exact commands and outcomes in `DEVELOPMENT_LOG.md` when completing a milestone.
+
+## Current backend coverage
+
+Seven tests currently verify:
+
+- superusers receive the Maintenance Administrator role
+- valid request transitions update status and create history
+- invalid transitions preserve the existing state
+- resolving a request records its timestamp
+- reopening a resolved request clears that timestamp
+- assignments require a Technician
+- the database rejects multiple active assignments for one request

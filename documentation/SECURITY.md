@@ -6,6 +6,8 @@
 - Keep `.env` ignored by Git.
 - Use separate secrets and database credentials for each environment.
 - Rotate a credential if it is accidentally exposed.
+- Treat `CAMPUSCARE_DEMO_PASSWORD` as a local-only development credential.
+- Replace or remove seeded accounts before any public or production deployment.
 
 ## Authentication and authorization
 

@@ -13,13 +13,13 @@ Status: complete
 
 ## Part 4 — Database and backend foundation
 
-Status: in progress
+Status: complete
 
-1. Review and apply initial migrations.
-2. Create the Maintenance Administrator account.
-3. Add development seed data.
-4. Add model and permission tests.
-5. Define request status transition rules.
+- Initial migrations reviewed and applied
+- Maintenance Administrator superuser created
+- Realistic idempotent development data added
+- Model and workflow tests added
+- Request status-transition rules implemented
 
 ## Part 5 — REST API and authentication
 

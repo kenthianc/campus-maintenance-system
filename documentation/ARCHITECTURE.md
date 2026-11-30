@@ -46,6 +46,8 @@ Submitted or active requests may also become Cancelled when permitted.
 
 Every status transition should create a `StatusHistory` record. Assignment changes should preserve old assignments and mark only the current assignment as active.
 
+The `maintenance.services.transition_request` service validates transitions, locks the request row during the change, updates lifecycle timestamps, and creates the corresponding history record in one database transaction.
+
 ## Authorization boundary
 
 The Django backend is the authoritative permission layer. Flutter and template interfaces may hide unavailable actions, but every API and server-rendered action must independently verify the authenticated user's role and ownership.

@@ -52,6 +52,8 @@ Stores a file uploaded for a request, its uploader, type, caption, and upload ti
 
 Records previous and new status values, the user who made the change, notes, and the change time.
 
+Status changes made through the workflow service update the request and create this record atomically.
+
 ## Notifications
 
 ### Notification

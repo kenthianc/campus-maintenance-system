@@ -38,10 +38,23 @@
 - Confirmed the database still contained zero tables.
 - Created commit `ba66341 feat: add CampusCare domain models`.
 
+## 2026-11-30 — Database and backend foundation
+
+- Implemented explicit maintenance request status-transition rules.
+- Added atomic request updates and status-history creation.
+- Added seven backend tests.
+- Created a temporary PostgreSQL test database and passed all seven tests.
+- Applied all initial Django and CampusCare migrations successfully.
+- Created the `admin.campuscare` Maintenance Administrator superuser.
+- Added an idempotent `seed_demo_data` management command.
+- Seeded 37 users, 8 buildings, 40 facilities, 10 categories, 72 requests, 54 assignments, 272 status-history records, and 126 notifications.
+- Matched technician assignments to their service specialties.
+- Ran the seed command twice and confirmed stable record counts.
+- Verified zero duplicate active assignments, zero technician-specialty mismatches, and zero request/history status mismatches.
+- Confirmed there are no missing or unapplied migrations.
+
 ## Known limitations
 
-- Initial migrations have not been applied.
-- No backend application tests exist yet.
 - The Flutter application is still the generated counter sample.
 - Authentication endpoints and role permission classes are pending.
 - Upload validation and notification delivery behavior are pending.

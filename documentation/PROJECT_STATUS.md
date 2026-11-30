@@ -16,31 +16,36 @@ Last updated on November 30, 2026.
 - Facility, request, assignment, attachment, status history, and notification models implemented.
 - Django Admin registrations implemented for the initial models.
 - Initial migration files generated and compiled successfully for PostgreSQL.
+- Initial migrations applied successfully to PostgreSQL.
+- Initial Maintenance Administrator superuser created.
+- Realistic development data created for users, facilities, requests, assignments, histories, and notifications.
+- Atomic request status-transition rules implemented.
+- Seven backend model and workflow tests added and passed.
 - Flutter static analysis completed with no issues.
 - Existing Flutter counter widget test passed.
 
 ## Pending
 
-- Review and apply the initial Django migrations.
-- Create the first Maintenance Administrator account.
-- Add seed data for buildings, facilities, service categories, and test users.
 - Implement authentication endpoints and role permissions.
 - Implement API serializers, views, filters, pagination, and URLs.
 - Implement the Maintenance Administrator web interface.
 - Replace the Flutter counter sample with CampusCare screens.
-- Add backend business-logic and API tests.
+- Add API authentication, permission, serializer, and endpoint tests.
 - Add file upload validation and notification delivery behavior.
 - Define deployment configuration and production security settings.
 
 ## Database state
 
-The configured CampusCare PostgreSQL database is reachable and currently contains zero tables. Initial migration files exist in source control, but no migration has been applied.
+The configured PostgreSQL database contains the complete initial Django and CampusCare schema. All current migrations are applied.
+
+The development dataset contains 37 users, 8 buildings, 40 facilities, 10 categories, 72 requests, 54 assignments, 272 status-history records, and 126 notifications.
 
 ## Latest verified commands
 
 - `manage.py check` passed with zero issues.
 - `manage.py makemigrations --check --dry-run` reported no changes.
-- `manage.py sqlmigrate` succeeded for all four initial CampusCare migrations.
+- `manage.py migrate --check` reported no unapplied migrations.
+- `manage.py test` passed all seven backend tests using a temporary PostgreSQL test database.
+- Two consecutive `seed_demo_data` runs produced identical record counts.
 - `flutter analyze` reported no issues.
 - `flutter test` passed the existing counter widget test.
-- Django test discovery found zero backend tests.

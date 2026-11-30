@@ -27,3 +27,11 @@ The `reports` application does not yet store a report model. Dashboards and summ
 ## 2026-11-30 — Keep runtime logs out of Git
 
 Development milestones belong in `DEVELOPMENT_LOG.md`. Runtime logs are local or deployment-managed artifacts and may contain operational details, so Git ignores them.
+
+## 2026-11-30 — Centralize request status transitions
+
+Request status changes use a transaction-based service. The service validates the allowed transition, locks the request during the update, manages resolved and closed timestamps, and creates status history atomically.
+
+## 2026-11-30 — Keep development seed data deterministic
+
+The development seed command uses stable identifiers and updates existing seed records. Repeated runs produce consistent counts and support reproducible demonstrations and tests. Seed account passwords remain in the ignored local environment file.

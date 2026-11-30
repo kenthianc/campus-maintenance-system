@@ -19,4 +19,14 @@ The backend provides the CampusCare domain model, Django Admin, future web inter
 .\venv\Scripts\python.exe manage.py test
 ```
 
-Initial migrations have been generated but have not been applied. See the repository [development setup](../documentation/DEVELOPMENT_SETUP.md) and [project status](../documentation/PROJECT_STATUS.md).
+Initial migrations are applied. See the repository [development setup](../documentation/DEVELOPMENT_SETUP.md) and [project status](../documentation/PROJECT_STATUS.md).
+
+## Development data
+
+The initial migrations have been applied. A deterministic development dataset can be created or refreshed with:
+
+```powershell
+.\venv\Scripts\python.exe manage.py seed_demo_data
+```
+
+The command requires `CAMPUSCARE_DEMO_PASSWORD` in `backend/.env`. It updates the same seed records on repeated runs rather than creating duplicates.

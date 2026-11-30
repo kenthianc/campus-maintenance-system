@@ -7,6 +7,9 @@ All notable CampusCare project changes are recorded here.
 ### Added
 
 - Project documentation and AI-assisted development guidance.
+- Enforced maintenance request status-transition service with atomic history creation.
+- Idempotent realistic development seed command.
+- Seven backend tests for user roles, status transitions, timestamps, assignment validation, and database constraints.
 - Initial custom user model with Requester, Maintenance Administrator, and Technician roles.
 - Building, facility, and service category models.
 - Maintenance request, technician assignment, attachment, and status history models.
@@ -19,6 +22,7 @@ All notable CampusCare project changes are recorded here.
 - Django now reads its secret key from the local environment file.
 - Django email uses the console backend during development.
 - Flutter documentation now describes the CampusCare mobile client.
+- Initial migrations have been applied to the CampusCare PostgreSQL database.
 
 ### Security
 
