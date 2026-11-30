@@ -4,7 +4,9 @@ This Flutter application will provide the CampusCare Android interface for Reque
 
 ## Current state
 
-The project currently contains Flutter's generated counter application. Flutter analysis and the generated counter widget test pass.
+The app now supports sign-in, secure token storage, request lists and details, and Requester submission. Technician updates, attachments, and notifications remain pending.
+
+For the Android emulator, run Django with `python manage.py runserver 0.0.0.0:8000`. The default API URL is `http://10.0.2.2:8000/api`. Override it with `--dart-define=API_BASE_URL=<url>`.
 
 ## Planned Requester features
 

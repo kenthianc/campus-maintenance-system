@@ -1,6 +1,6 @@
 # Project Status
 
-Last updated on November 30, 2026.
+Last updated on December 1, 2026.
 
 ## Completed
 
@@ -25,6 +25,7 @@ Last updated on November 30, 2026.
 - Role-scoped API access and page-number pagination configured.
 - Thirteen backend tests passed, including API integration tests.
 - Maintenance Administrator dashboard, request queue, request detail, assignment, and status forms implemented.
+- Flutter sign-in, secure token storage, request lists, details, and Requester submission implemented.
 - Flutter static analysis completed with no issues.
 - Existing Flutter counter widget test passed.
 
@@ -33,7 +34,7 @@ Last updated on November 30, 2026.
 - Implement file upload endpoints and notification delivery.
 - Add broader administrator management endpoints as the web interface is built.
 - Expand the Maintenance Administrator web interface with facility, category, and user management.
-- Replace the Flutter counter sample with CampusCare screens.
+- Add Technician status updates, attachments, and notifications to Flutter.
 - Expand API tests for additional edge cases and administrator workflows.
 - Add file upload validation and notification delivery behavior.
 - Define deployment configuration and production security settings.

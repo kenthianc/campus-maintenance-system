@@ -55,7 +55,14 @@
 
 ## Known limitations
 
-- The Flutter application is still the generated counter sample.
+- The Flutter application does not yet support Technician work updates, attachments, or notifications.
+
+## 2026-12-01 — Flutter Android foundation
+
+- Replaced the counter screen with CampusCare sign-in and request screens.
+- Added HTTP API access, secure token storage, refresh handling, and a configurable API URL.
+- Added Requester submission and role-scoped request lists.
+- Passed Flutter analysis and the sign-in widget test.
 - File upload endpoints and broader administrator management endpoints are pending.
 - Upload validation and notification delivery behavior are pending.
 

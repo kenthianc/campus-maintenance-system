@@ -6,6 +6,7 @@ All notable CampusCare project changes are recorded here.
 
 ### Added
 
+- Flutter Android sign-in, secure token storage, request lists, details, and Requester submission.
 - Maintenance Administrator dashboard and request workflow using Django Templates and Bootstrap.
 - Core REST API with JWT authentication, role-scoped requests and assignments, facility catalogs, notifications, filtering, pagination, and OpenAPI documentation.
 - Six API integration tests.

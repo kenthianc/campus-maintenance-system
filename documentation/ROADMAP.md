@@ -46,12 +46,13 @@ Facility, category, and user management remain available through Django Admin. D
 
 ## Part 7 — Flutter Android application
 
-1. Replace the generated counter application.
-2. Add environment-aware API configuration.
-3. Implement authentication and secure token storage.
-4. Implement Requester submission and tracking.
-5. Implement Technician assignments and work updates.
-6. Add attachment capture, notifications, and widget tests.
+Status: in progress
+
+- Replaced the generated counter application.
+- Added configurable API URL, sign-in, token refresh, and secure token storage.
+- Added Requester submission, tracking, and role-scoped request lists.
+
+Technician work updates, attachments, notifications, and broader widget coverage remain pending.
 
 ## Part 8 — Integration and final verification
 
