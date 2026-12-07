@@ -15,6 +15,7 @@ All notable CampusCare project changes are recorded here.
 - Increased the desktop navigation rail and workspace header proportions for a more familiar enterprise website layout.
 - Limited the administrator request queue to 10 rows per page with compact Previous and Next navigation that preserves active filters.
 - Made the “Maintenance workspace” header sticky so it stays visible while scrolling.
+- Added explicit Show and Delete actions to request tables, with Delete routed through Django Admin confirmation and permissions.
 
 ### Added
 

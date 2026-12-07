@@ -126,6 +126,13 @@
 - Added a subtle surface separation treatment while preserving the existing responsive shell.
 - Passed the Tailwind build, Django system check, and 22 backend tests.
 
+## 2026-12-08 — Request table actions
+
+- Replaced title-only request navigation with explicit Show actions.
+- Added Delete actions beside the request data in both administrator tables.
+- Routed deletion through Django Admin’s existing confirmation and authorization flow.
+- Passed the focused maintenance web tests and full backend suite.
+
 ## 2026-12-01 — Flutter Android foundation
 
 - Replaced the counter screen with CampusCare sign-in and request screens.

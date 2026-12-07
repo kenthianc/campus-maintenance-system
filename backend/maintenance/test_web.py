@@ -40,6 +40,8 @@ class AdministratorWebTests(TestCase):
         self.assertContains(response, 'Request overview')
         self.assertContains(response, 'Submitted')
         self.assertContains(response, 'View requests')
+        self.assertContains(response, 'Show')
+        self.assertContains(response, 'Delete')
 
     def test_root_redirects_to_login_with_dashboard_destination(self):
         response = self.client.get(reverse('web-login-entry'))
