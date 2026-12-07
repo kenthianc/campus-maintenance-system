@@ -39,7 +39,17 @@
     </tbody>
   </table>
 </div>
-<p class="cc-table-footer">{{ requests|length }} displayed{% if requests|length == 100 %} · Refine your filters to see a narrower set{% endif %}</p>
+<div class="cc-table-footer">
+  <span>Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }} requests</span>
+  <nav class="cc-pagination" aria-label="Request pages">
+    {% if page_obj.has_previous %}
+      <a class="btn btn-link" href="?page={{ page_obj.previous_page_number }}{% if query_string %}&{{ query_string }}{% endif %}">Previous</a>
+    {% endif %}
+    {% if page_obj.has_next %}
+      <a class="btn btn-primary" href="?page={{ page_obj.next_page_number }}{% if query_string %}&{{ query_string }}{% endif %}">Next</a>
+    {% endif %}
+  </nav>
+</div>
 {% else %}
 <div class="cc-empty">
   {% if search or selected_status %}

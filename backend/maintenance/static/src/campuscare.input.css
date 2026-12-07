@@ -114,7 +114,9 @@ body { margin: 0; overflow-wrap: anywhere; }
 .cc .cc-queue { padding: 0; }
 .cc-section-header { padding: 1rem; border-bottom: 1px solid var(--cc-line); }
 .cc-section-header h2 { margin: 0; }
-.cc-table-footer { margin: 0; padding: .875rem 1rem; color: var(--cc-muted); font-size: .875rem; }
+.cc-table-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem; margin: 0; padding: .875rem 1rem; color: var(--cc-muted); font-size: .875rem; }
+.cc-pagination { display: flex; align-items: center; gap: .5rem; }
+.cc-pagination .btn { min-height: 40px; padding: .5rem .75rem; }
 .cc-table { width: 100%; border-collapse: collapse; margin: 0; font-size: .875rem; }
 .cc-table th, .cc-table td { padding: .875rem 1rem; border-bottom: 1px solid var(--cc-line); text-align: left; vertical-align: middle; }
 .cc-table th { background: var(--cc-gray); color: var(--cc-muted); font-size: .75rem; letter-spacing: .04em; text-transform: uppercase; }

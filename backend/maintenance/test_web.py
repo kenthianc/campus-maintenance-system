@@ -48,6 +48,26 @@ class AdministratorWebTests(TestCase):
             fetch_redirect_response=False,
         )
 
+    def test_request_queue_paginates_in_tens(self):
+        for index in range(11):
+            MaintenanceRequest.objects.create(
+                requester=self.requester,
+                facility=self.item.facility,
+                category=self.item.category,
+                title=f'Additional request {index}',
+                description='Additional maintenance request.',
+            )
+        self.client.force_login(self.admin)
+        url = reverse('web-request-list')
+        first_page = self.client.get(url)
+        self.assertContains(first_page, 'Showing 1–10 of 12 requests')
+        self.assertContains(first_page, 'Next')
+        self.assertNotContains(first_page, 'Previous')
+        second_page = self.client.get(url, {'page': 2})
+        self.assertContains(second_page, 'Showing 11–12 of 12 requests')
+        self.assertContains(second_page, 'Previous')
+        self.assertNotContains(second_page, 'Next')
+
     def test_branded_login_keeps_django_return_target(self):
         dashboard = reverse('web-dashboard')
         response = self.client.get(reverse('admin:login'), {'next': dashboard})

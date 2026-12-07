@@ -8,6 +8,7 @@ from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
+from django.core.paginator import Paginator
 
 from accounts.models import User
 
@@ -58,8 +59,13 @@ def request_list(request):
             | Q(title__icontains=search)
             | Q(facility__name__icontains=search)
         )
+    query_params = request.GET.copy()
+    query_params.pop('page', None)
+    page_obj = Paginator(requests, 10).get_page(request.GET.get('page'))
     return render(request, 'maintenance/request_list.html', {
-        'requests': requests[:100],
+        'requests': page_obj.object_list,
+        'page_obj': page_obj,
+        'query_string': query_params.urlencode(),
         'statuses': MaintenanceRequest.Status.choices,
         'selected_status': selected_status,
         'search': search,

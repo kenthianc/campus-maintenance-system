@@ -113,6 +113,13 @@
 - Increased the workspace header height and horizontal spacing while retaining the compact mobile shell.
 - Passed the Tailwind build, Django system check, 21 backend tests, and whitespace validation.
 
+## 2026-12-08 — Request queue pagination
+
+- Added server-side pagination with 10 maintenance requests per page.
+- Added Previous and Next controls without page-number clutter.
+- Preserved search and status filters while navigating between pages.
+- Passed the full backend suite with 22 tests.
+
 ## 2026-12-01 — Flutter Android foundation
 
 - Replaced the counter screen with CampusCare sign-in and request screens.
