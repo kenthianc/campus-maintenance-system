@@ -38,6 +38,26 @@ class AdministratorWebTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Broken light')
 
+    def test_root_redirects_to_login_with_dashboard_destination(self):
+        response = self.client.get(reverse('web-login-entry'))
+        self.assertRedirects(
+            response, f"{reverse('admin:login')}?next={reverse('web-dashboard')}",
+            fetch_redirect_response=False,
+        )
+
+    def test_branded_login_keeps_django_return_target(self):
+        dashboard = reverse('web-dashboard')
+        response = self.client.get(reverse('admin:login'), {'next': dashboard})
+        self.assertContains(response, 'Sign in · CampusCare')
+        self.assertContains(response, f'name="next" value="{dashboard}"')
+
+    def test_detail_notes_have_distinct_labels_and_keep_post_names(self):
+        self.client.force_login(self.admin)
+        response = self.client.get(reverse('web-request-detail', args=[self.item.pk]))
+        for field_id in ('assignment-notes', 'status-notes'):
+            self.assertContains(response, f'for="{field_id}"', count=1)
+            self.assertContains(response, f'id="{field_id}" name="notes"', count=1)
+
     def test_assign_and_status_update(self):
         self.client.force_login(self.admin)
         detail = reverse('web-request-detail', args=[self.item.pk])

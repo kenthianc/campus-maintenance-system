@@ -35,6 +35,7 @@ router.register('assignments', AssignmentViewSet, basename='assignment')
 router.register('notifications', NotificationViewSet, basename='notification')
 
 urlpatterns = [
+    path('', web.login_entry, name='web-login-entry'),
     path('admin/', admin.site.urls),
     path('dashboard/', web.dashboard, name='web-dashboard'),
     path('requests/', web.request_list, name='web-request-list'),

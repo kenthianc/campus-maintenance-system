@@ -11,6 +11,30 @@ void main() {
     expect(find.text('Sign in'), findsOneWidget);
   });
 
+  testWidgets('Compact sign in scrolls and labels required fields', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(360, 400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(1.8)),
+          child: child!,
+        ),
+        home: SignInPage(api: TestApi(), onSignIn: () {}),
+      ),
+    );
+    await tester.ensureVisible(find.text('Sign in'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Enter your username'), findsOneWidget);
+    expect(find.text('Enter your password'), findsOneWidget);
+  });
+
   testWidgets('Technician starts, holds, resumes, and resolves work', (
     tester,
   ) async {
@@ -89,12 +113,7 @@ void main() {
       find.text('This role cannot make the requested status change.'),
       findsOneWidget,
     );
-    expect(
-      find.text(
-        'Could not update request: This role cannot make the requested status change.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('Could not update request'), findsOneWidget);
     expect(find.text('Status: In progress'), findsOneWidget);
   });
 
