@@ -5,24 +5,48 @@
   <h1>Maintenance dashboard</h1>
   <a class="btn btn-primary" href="{% url 'web-request-list' %}">View request queue <span aria-hidden="true">↗</span></a>
 </header>
-<div class="cc-overview">
-  {% url 'web-request-list' as queue %}
-  <section class="cc-panel cc-triage" aria-labelledby="triage-heading">
-    <h2 id="triage-heading">Needs attention</h2>
-    <div class="cc-metrics">
-      <a class="cc-metric" href="{{ queue }}?status=submitted"><span>Submitted</span><strong>{{ submitted }}</strong><span class="cc-metric-arrow" aria-hidden="true">↗</span></a>
-      <a class="cc-metric" href="{{ queue }}?status=under_review"><span>Under review</span><strong>{{ under_review }}</strong><span class="cc-metric-arrow" aria-hidden="true">↗</span></a>
+{% url 'web-request-list' as queue %}
+<section class="cc-overview" aria-labelledby="overview-heading">
+  <div class="cc-overview-heading">
+    <div>
+      <p class="cc-overview-eyebrow">Operations at a glance</p>
+      <h2 id="overview-heading">Request overview</h2>
     </div>
-  </section>
-  <section class="cc-panel cc-summary" aria-labelledby="volume-heading">
-    <h2 id="volume-heading">Request volume</h2>
-    <div class="cc-metrics">
-      <a class="cc-metric" href="{{ queue }}"><span>Total requests</span><strong>{{ total }}</strong></a>
-      <a class="cc-metric" href="{{ queue }}?status=in_progress"><span>In progress</span><strong>{{ in_progress }}</strong></a>
-      <a class="cc-metric" href="{{ queue }}?status=resolved"><span>Resolved</span><strong>{{ resolved }}</strong></a>
-    </div>
-  </section>
-</div>
+    <p>Open a card to review the matching requests.</p>
+  </div>
+  <div class="cc-stat-grid">
+    <a class="cc-stat-card cc-stat-card--attention" href="{{ queue }}?status=submitted">
+      <span class="cc-stat-context">Needs attention</span>
+      <span class="cc-stat-label">Submitted</span>
+      <strong>{{ submitted }}</strong>
+      <span class="cc-stat-action">View requests <span aria-hidden="true">↗</span></span>
+    </a>
+    <a class="cc-stat-card cc-stat-card--attention" href="{{ queue }}?status=under_review">
+      <span class="cc-stat-context">Needs attention</span>
+      <span class="cc-stat-label">Under review</span>
+      <strong>{{ under_review }}</strong>
+      <span class="cc-stat-action">View requests <span aria-hidden="true">↗</span></span>
+    </a>
+    <a class="cc-stat-card" href="{{ queue }}">
+      <span class="cc-stat-context">Request volume</span>
+      <span class="cc-stat-label">Total requests</span>
+      <strong>{{ total }}</strong>
+      <span class="cc-stat-action">View requests <span aria-hidden="true">↗</span></span>
+    </a>
+    <a class="cc-stat-card" href="{{ queue }}?status=in_progress">
+      <span class="cc-stat-context">Request volume</span>
+      <span class="cc-stat-label">In progress</span>
+      <strong>{{ in_progress }}</strong>
+      <span class="cc-stat-action">View requests <span aria-hidden="true">↗</span></span>
+    </a>
+    <a class="cc-stat-card" href="{{ queue }}?status=resolved">
+      <span class="cc-stat-context">Request volume</span>
+      <span class="cc-stat-label">Resolved</span>
+      <strong>{{ resolved }}</strong>
+      <span class="cc-stat-action">View requests <span aria-hidden="true">↗</span></span>
+    </a>
+  </div>
+</section>
 <section class="cc-panel cc-queue" aria-labelledby="recent-heading">
 <div class="cc-section-header"><h2 id="recent-heading">Recent requests</h2></div>
 {% if recent %}

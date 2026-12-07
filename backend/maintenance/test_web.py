@@ -37,6 +37,9 @@ class AdministratorWebTests(TestCase):
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Broken light')
+        self.assertContains(response, 'Request overview')
+        self.assertContains(response, 'Submitted')
+        self.assertContains(response, 'View requests')
 
     def test_root_redirects_to_login_with_dashboard_destination(self):
         response = self.client.get(reverse('web-login-entry'))
