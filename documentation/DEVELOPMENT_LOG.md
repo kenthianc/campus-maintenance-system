@@ -86,6 +86,13 @@
 - Passed flutter analyze and all five Flutter widget tests.
 - Completed a browser smoke check of the branded login screen at http://127.0.0.1:8000/admin/login/.
 
+## 2026-12-08 — Administrator login split layout
+
+- Added a project-owned hospital facilities-maintenance hero image at backend/maintenance/static/maintenance/images/login-facilities-maintenance.webp.
+- Added responsive split login styling for desktop and stacked presentation for narrow screens.
+- Preserved Django CSRF handling, authentication errors, password-reset link behavior, and the next redirect field.
+- Verified the login layout in a browser at desktop and 375px mobile viewport sizes.
+
 ## 2026-12-01 — Flutter Android foundation
 
 - Replaced the counter screen with CampusCare sign-in and request screens.

@@ -2,8 +2,58 @@
 {% load static %}
 
 {% block title %}{% if form.errors %}Error · {% endif %}Sign in · CampusCare{% endblock %}
-{% block branding %}<a class="cc-brand" href="{% url 'web-login-entry' %}">CampusCare</a>{% endblock %}
+{% block branding %}
+  <a class="cc-brand" href="{% url 'web-login-entry' %}">
+    <span class="cc-brand-mark" aria-hidden="true">C</span>
+    <span>CampusCare</span>
+  </a>
+{% endblock %}
 {% block extrastyle %}
   {{ block.super }}
   <link href="{% static 'maintenance/campuscare.css' %}" rel="stylesheet">
+{% endblock %}
+{% block content %}
+<div id="content-main">
+  <div class="cc-login-intro">
+    <p class="cc-login-eyebrow">CampusCare operations</p>
+    <h1>Sign in to continue</h1>
+    <p>Manage maintenance requests, assignments, and service updates from one workspace.</p>
+  </div>
+
+  {% if form.errors and not form.non_field_errors %}
+  <p class="errornote">
+    Please correct the error below.
+  </p>
+  {% endif %}
+
+  {% if form.non_field_errors %}
+    {% for error in form.non_field_errors %}
+    <p class="errornote">{{ error }}</p>
+    {% endfor %}
+  {% endif %}
+
+  <form action="{{ app_path }}" method="post" id="login-form">
+    {% csrf_token %}
+    <div class="form-row">
+      {{ form.username.errors }}
+      {{ form.username.label_tag }}
+      {{ form.username }}
+    </div>
+    <div class="form-row">
+      {{ form.password.errors }}
+      {{ form.password.label_tag }}
+      {{ form.password }}
+      <input type="hidden" name="next" value="{{ next }}">
+    </div>
+    {% url 'admin_password_reset' as password_reset_url %}
+    {% if password_reset_url %}
+    <div class="password-reset-link">
+      <a href="{{ password_reset_url }}">Forgotten your login credentials?</a>
+    </div>
+    {% endif %}
+    <div class="submit-row">
+      <input type="submit" value="Sign in">
+    </div>
+  </form>
+</div>
 {% endblock %}
