@@ -11,7 +11,12 @@
   <a class="cc-skip" href="#main">Skip to main content</a>
   <div class="cc-shell">
     <header class="cc-sidebar">
-      <a class="cc-brand" href="{% url 'web-dashboard' %}"><span class="cc-brand-mark" aria-hidden="true">C</span>CampusCare</a>
+      <a class="cc-brand" href="{% url 'web-dashboard' %}">
+        <span class="cc-brand-mark" aria-hidden="true">
+          <img src="{% static 'maintenance/images/campuscare-emblem.webp' %}" alt="">
+        </span>
+        <span class="cc-brand-name">CampusCare</span>
+      </a>
       <nav aria-label="Maintenance" class="cc-nav">
         {% with route=request.resolver_match.url_name %}
           <a href="{% url 'web-dashboard' %}" {% if route == 'web-dashboard' %}aria-current="page"{% endif %}>Dashboard</a>

@@ -100,6 +100,13 @@
 - Added visible context, labels, counts, and request actions to every card.
 - Verified dashboard rendering through the administrator web tests and passed all six maintenance web tests.
 
+## 2026-12-08 — CampusCare logo branding
+
+- Added the supplied CampusCare Service Shield emblem as a compact optimized sidebar asset.
+- Replaced the letter mark in the administrator sidebar and login branding.
+- Kept the CampusCare name in a light color against the navy palette for readability.
+- Verified the branded login rendering in a browser and passed the Django checks and 21 backend tests.
+
 ## 2026-12-01 — Flutter Android foundation
 
 - Replaced the counter screen with CampusCare sign-in and request screens.

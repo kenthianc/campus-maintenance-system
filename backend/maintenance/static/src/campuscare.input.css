@@ -75,7 +75,9 @@ body { margin: 0; overflow-wrap: anywhere; }
 .cc-sidebar { padding: 1.25rem 1rem; background: var(--cc-rail); }
 .cc-brand { display: inline-flex; align-items: center; gap: .625rem; color: var(--cc-rail-text); font-size: 1.25rem; font-weight: 800; letter-spacing: -.025em; text-decoration: none; }
 .cc-brand:hover { color: var(--cc-rail-text); }
-.cc-brand-mark { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: .5rem; color: var(--cc-on-selected); background: var(--cc-selected); font-size: 1.125rem; }
+.cc-brand-mark { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; overflow: hidden; border: 2px solid var(--cc-white); border-radius: .5rem; background: var(--cc-white); }
+.cc-brand-mark img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cc-brand-name { color: var(--cc-rail-text); }
 .cc-sidebar a:focus-visible { outline-color: var(--cc-selected); }
 .cc-nav { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: 1rem; }
 .cc-nav a { display: flex; align-items: center; min-height: 44px; padding: .5rem .75rem; border-radius: var(--cc-control-radius); color: var(--cc-rail-text); font-weight: 700; text-decoration: none; }
@@ -157,7 +159,7 @@ body.login { min-height: 100dvh; display: grid; place-items: center; padding: 1.
 .login #branding { position: relative; z-index: 1; }
 .login #header .cc-brand { display: inline-flex; align-items: center; gap: .625rem; padding: .625rem .875rem .625rem .625rem; border-radius: .625rem; background: var(--cc-primary); color: var(--cc-white); font-size: 1.25rem; font-weight: 800; letter-spacing: -.025em; text-decoration: none; }
 .login #header .cc-brand:hover { color: var(--cc-white); }
-.login #header .cc-brand-mark { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: .5rem; background: var(--cc-selected); color: var(--cc-on-selected); }
+.login #header .cc-brand-mark { width: 2.5rem; height: 2.5rem; border-color: var(--cc-white); background: var(--cc-white); }
 .login #main { display: flex; align-items: center; min-width: 0; background: var(--cc-surface); }
 .login #content-start { width: 100%; max-width: 31rem; margin: 0 auto; padding: 3rem; }
 .login #content-main { width: 100%; }

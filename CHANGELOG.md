@@ -11,6 +11,7 @@ All notable CampusCare project changes are recorded here.
 - Migrated the administrator operational interface from Bootstrap CDN styling to a pinned Tailwind CSS 4.3.5 build using the approved black, navy, gold, light gray, and white palette.
 - Redesigned the administrator login as a responsive split layout with a hospital facilities-maintenance hero image and preserved Django authentication behavior.
 - Reworked the maintenance dashboard metrics into a uniform responsive card grid with readable context, counts, and request actions.
+- Added the supplied CampusCare Service Shield logo to the administrator sidebar and login branding with a light label treatment.
 
 ### Added
 
