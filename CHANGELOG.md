@@ -16,6 +16,7 @@ All notable CampusCare project changes are recorded here.
 - Limited the administrator request queue to 10 rows per page with compact Previous and Next navigation that preserves active filters.
 - Made the “Maintenance workspace” header sticky so it stays visible while scrolling.
 - Added explicit Show and Delete actions to request tables, with Delete routed through Django Admin confirmation and permissions.
+- Replaced text-only request actions with accessible eye and trash icon buttons, including tooltips and screen-reader labels.
 
 ### Added
 

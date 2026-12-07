@@ -42,6 +42,9 @@ class AdministratorWebTests(TestCase):
         self.assertContains(response, 'View requests')
         self.assertContains(response, 'Show')
         self.assertContains(response, 'Delete')
+        self.assertContains(response, 'cc-action-icon', count=2)
+        self.assertContains(response, 'aria-label="Show request')
+        self.assertContains(response, 'aria-label="Delete request')
 
     def test_root_redirects_to_login_with_dashboard_destination(self):
         response = self.client.get(reverse('web-login-entry'))

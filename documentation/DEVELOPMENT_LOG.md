@@ -1,5 +1,11 @@
 # Development Log
 
+## 2026-12-08 - Accessible request actions
+
+- Replaced request-table Show and Delete text links with compact eye and trash icon buttons.
+- Preserved the existing detail route and Django Admin deletion confirmation flow, with visible tooltips and screen-reader labels.
+- Verified the Django system check, focused web tests, and Tailwind CSS build.
+
 ## 2026-12-04 — Administrator workspace refinement
 
 - Grouped dashboard metrics by operational purpose, introduced a dark navigation rail, and combined queue filters and results into one surface.

@@ -128,6 +128,8 @@ body { margin: 0; overflow-wrap: anywhere; }
 .cc-cell-label { display: none; }
 .cc-table-actions { white-space: nowrap; }
 .cc-table-actions .btn { min-height: 40px; padding: .5rem .75rem; }
+.cc-icon-button { width: 2.75rem; height: 2.75rem; padding: 0 !important; }
+.cc-action-icon { width: 1.1rem; height: 1.1rem; }
 .cc-empty { padding: 1.5rem; color: var(--cc-muted); text-align: center; }
 .cc-chip { display: inline-block; max-width: 100%; padding: .25rem .625rem; border-radius: 999px; background: var(--cc-gray); color: var(--cc-text); font-size: .8125rem; font-weight: 750; }
 .cc-chip:is([data-tone="submitted"], [data-tone="assigned"]) { background: #dbeafe; color: #14213d; }
