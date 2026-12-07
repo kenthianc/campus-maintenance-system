@@ -93,6 +93,13 @@
 - Preserved Django CSRF handling, authentication errors, password-reset link behavior, and the next redirect field.
 - Verified the login layout in a browser at desktop and 375px mobile viewport sizes.
 
+## 2026-12-08 — Responsive maintenance dashboard cards
+
+- Replaced the separate dashboard metric panels with one consistent responsive card grid.
+- Preserved all existing status-filter links and metric values.
+- Added visible context, labels, counts, and request actions to every card.
+- Verified dashboard rendering through the administrator web tests and passed all six maintenance web tests.
+
 ## 2026-12-01 — Flutter Android foundation
 
 - Replaced the counter screen with CampusCare sign-in and request screens.
