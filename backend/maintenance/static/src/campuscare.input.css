@@ -85,8 +85,8 @@ body { margin: 0; overflow-wrap: anywhere; }
 .cc-nav [aria-current] { box-shadow: inset 3px 0 var(--cc-selected); }
 .cc-nav .cc-admin { font-size: .875rem; }
 .cc-workspace { min-width: 0; }
-.cc-topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .75rem; min-height: 3.5rem; padding: .625rem 1rem; background: var(--cc-surface); border-bottom: 1px solid var(--cc-line); color: var(--cc-muted); font-size: .875rem; }
-.cc-account { padding: .25rem .625rem; background: var(--cc-gray); color: var(--cc-text); border-radius: 999px; font-weight: 700; }
+.cc-topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .75rem; min-height: 4rem; padding: .75rem 1rem; background: var(--cc-surface); border-bottom: 1px solid var(--cc-line); color: var(--cc-muted); font-size: .9375rem; }
+.cc-account { padding: .375rem .75rem; background: var(--cc-gray); color: var(--cc-text); border-radius: 999px; font-weight: 700; }
 .cc-main { width: 100%; max-width: 96rem; margin-inline: auto; min-width: 0; padding: 1rem; }
 .cc-header { margin-bottom: 1.5rem; }
 .cc-header h1 { margin: 0; color: var(--cc-text); font-size: clamp(1.875rem, 3vw, 2.625rem); line-height: 1.12; font-weight: 800; letter-spacing: -.04em; }
@@ -203,12 +203,14 @@ body.login { min-height: 100dvh; display: grid; place-items: center; padding: 1.
 }
 
 @media (min-width: 992px) {
-  .cc-shell { display: grid; grid-template-columns: 13rem minmax(0, 1fr); }
-  .cc-sidebar { position: sticky; top: 0; align-self: start; max-height: 100vh; min-height: min(100vh, 24rem); height: 100vh; overflow: auto; }
+  .cc-shell { display: grid; grid-template-columns: 15.5rem minmax(0, 1fr); }
+  .cc-sidebar { position: sticky; top: 0; align-self: start; max-height: 100vh; min-height: min(100vh, 24rem); height: 100vh; overflow: auto; padding: 1.75rem 1.25rem; }
+  .cc-sidebar .cc-brand { font-size: 1.375rem; }
+  .cc-sidebar .cc-brand-mark { width: 2.75rem; height: 2.75rem; }
   .cc-nav { flex-direction: column; margin-top: 2rem; }
   .cc-nav .cc-admin { margin-top: .75rem; }
   .cc-main { padding: 2rem; }
-  .cc-topbar { padding-inline: 2rem; }
+  .cc-topbar { min-height: 4.25rem; padding-inline: 2.25rem; }
   .cc-detail { grid-template-columns: minmax(0, 2fr) minmax(17rem, 1fr); }
   .cc-actions { grid-column: 2; grid-row: 1 / span 2; }
 }

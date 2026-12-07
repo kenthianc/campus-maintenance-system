@@ -12,6 +12,7 @@ All notable CampusCare project changes are recorded here.
 - Redesigned the administrator login as a responsive split layout with a hospital facilities-maintenance hero image and preserved Django authentication behavior.
 - Reworked the maintenance dashboard metrics into a uniform responsive card grid with readable context, counts, and request actions.
 - Added the supplied CampusCare Service Shield logo to the administrator sidebar and login branding with a light label treatment.
+- Increased the desktop navigation rail and workspace header proportions for a more familiar enterprise website layout.
 
 ### Added
 

@@ -107,6 +107,12 @@
 - Kept the CampusCare name in a light color against the navy palette for readability.
 - Verified the branded login rendering in a browser and passed the Django checks and 21 backend tests.
 
+## 2026-12-08 — Desktop shell sizing refinement
+
+- Increased the desktop sidebar width to 15.5rem with a larger brand mark and comfortable navigation padding.
+- Increased the workspace header height and horizontal spacing while retaining the compact mobile shell.
+- Passed the Tailwind build, Django system check, 21 backend tests, and whitespace validation.
+
 ## 2026-12-01 — Flutter Android foundation
 
 - Replaced the counter screen with CampusCare sign-in and request screens.
