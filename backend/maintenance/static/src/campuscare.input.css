@@ -85,7 +85,7 @@ body { margin: 0; overflow-wrap: anywhere; }
 .cc-nav [aria-current] { box-shadow: inset 3px 0 var(--cc-selected); }
 .cc-nav .cc-admin { font-size: .875rem; }
 .cc-workspace { min-width: 0; }
-.cc-topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .75rem; min-height: 4rem; padding: .75rem 1rem; background: var(--cc-surface); border-bottom: 1px solid var(--cc-line); color: var(--cc-muted); font-size: .9375rem; }
+.cc-topbar { position: sticky; top: 0; z-index: 10; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .75rem; min-height: 4rem; padding: .75rem 1rem; background: rgb(255 255 255 / 96%); border-bottom: 1px solid var(--cc-line); color: var(--cc-muted); font-size: .9375rem; box-shadow: 0 2px 8px rgb(20 33 61 / 8%); }
 .cc-account { padding: .375rem .75rem; background: var(--cc-gray); color: var(--cc-text); border-radius: 999px; font-weight: 700; }
 .cc-main { width: 100%; max-width: 96rem; margin-inline: auto; min-width: 0; padding: 1rem; }
 .cc-header { margin-bottom: 1.5rem; }

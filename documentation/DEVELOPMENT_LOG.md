@@ -120,6 +120,12 @@
 - Preserved search and status filters while navigating between pages.
 - Passed the full backend suite with 22 tests.
 
+## 2026-12-08 — Sticky workspace header
+
+- Made the Maintenance workspace header remain visible during page scrolling.
+- Added a subtle surface separation treatment while preserving the existing responsive shell.
+- Passed the Tailwind build, Django system check, and 22 backend tests.
+
 ## 2026-12-01 — Flutter Android foundation
 
 - Replaced the counter screen with CampusCare sign-in and request screens.

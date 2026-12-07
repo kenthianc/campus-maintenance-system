@@ -14,6 +14,7 @@ All notable CampusCare project changes are recorded here.
 - Added the supplied CampusCare Service Shield logo to the administrator sidebar and login branding with a light label treatment.
 - Increased the desktop navigation rail and workspace header proportions for a more familiar enterprise website layout.
 - Limited the administrator request queue to 10 rows per page with compact Previous and Next navigation that preserves active filters.
+- Made the “Maintenance workspace” header sticky so it stays visible while scrolling.
 
 ### Added
 
