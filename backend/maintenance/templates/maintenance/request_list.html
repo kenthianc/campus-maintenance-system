@@ -25,21 +25,32 @@
 {% if requests %}
 <div class="cc-table-wrap">
   <table class="table cc-table table-hover" role="table" aria-label="Maintenance requests">
-    <thead role="rowgroup"><tr role="row"><th scope="col">Request</th><th scope="col">Requester</th><th scope="col">Facility</th><th scope="col">Priority</th><th scope="col">Status</th></tr></thead>
+    <thead role="rowgroup"><tr role="row"><th scope="col">Request</th><th scope="col">Requester</th><th scope="col">Facility</th><th scope="col">Priority</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
     <tbody role="rowgroup">
       {% for item in requests %}
       <tr role="row">
-        <td role="cell" class="cc-request-cell"><a href="{% url 'web-request-detail' item.pk %}">{{ item.title }}<span>{{ item.reference_number }}</span></a></td>
+        <td role="cell" class="cc-request-cell"><span class="cc-request-title">{{ item.title }}<span>{{ item.reference_number }}</span></span></td>
         <td role="cell"><span class="cc-cell-label" aria-hidden="true">Requester</span>{{ item.requester }}</td>
         <td role="cell"><span class="cc-cell-label" aria-hidden="true">Facility</span>{{ item.facility }}</td>
         <td role="cell"><span class="cc-cell-label" aria-hidden="true">Priority</span>{% include 'maintenance/status.html' with value=item.priority label=item.get_priority_display only %}</td>
         <td role="cell"><span class="cc-cell-label" aria-hidden="true">Status</span>{% include 'maintenance/status.html' with value=item.status label=item.get_status_display only %}</td>
+        <td role="cell" class="cc-table-actions"><span class="cc-cell-label" aria-hidden="true">Actions</span><a class="btn btn-secondary cc-icon-button" href="{% url 'web-request-detail' item.pk %}" aria-label="Show request {{ item.reference_number }}" title="Show request">{% include 'maintenance/action_icon.html' with name='show' label='Show request' only %}</a><a class="btn btn-danger cc-icon-button" href="{% url 'admin:maintenance_maintenancerequest_delete' item.pk %}" aria-label="Delete request {{ item.reference_number }}" title="Delete request">{% include 'maintenance/action_icon.html' with name='delete' label='Delete request' only %}</a></td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
 </div>
-<p class="cc-table-footer">{{ requests|length }} displayed{% if requests|length == 100 %} · Refine your filters to see a narrower set{% endif %}</p>
+<div class="cc-table-footer">
+  <span>Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }} requests</span>
+  <nav class="cc-pagination" aria-label="Request pages">
+    {% if page_obj.has_previous %}
+      <a class="btn btn-link" href="?page={{ page_obj.previous_page_number }}{% if query_string %}&{{ query_string }}{% endif %}">Previous</a>
+    {% endif %}
+    {% if page_obj.has_next %}
+      <a class="btn btn-primary" href="?page={{ page_obj.next_page_number }}{% if query_string %}&{{ query_string }}{% endif %}">Next</a>
+    {% endif %}
+  </nav>
+</div>
 {% else %}
 <div class="cc-empty">
   {% if search or selected_status %}

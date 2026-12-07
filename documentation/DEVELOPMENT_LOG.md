@@ -1,5 +1,11 @@
 # Development Log
 
+## 2026-12-08 - Accessible request actions
+
+- Replaced request-table Show and Delete text links with compact eye and trash icon buttons.
+- Preserved the existing detail route and Django Admin deletion confirmation flow, with visible tooltips and screen-reader labels.
+- Verified the Django system check, focused web tests, and Tailwind CSS build.
+
 ## 2026-12-04 — Administrator workspace refinement
 
 - Grouped dashboard metrics by operational purpose, introduced a dark navigation rail, and combined queue filters and results into one surface.
@@ -99,6 +105,39 @@
 - Preserved all existing status-filter links and metric values.
 - Added visible context, labels, counts, and request actions to every card.
 - Verified dashboard rendering through the administrator web tests and passed all six maintenance web tests.
+
+## 2026-12-08 — CampusCare logo branding
+
+- Added the supplied CampusCare Service Shield emblem as a compact optimized sidebar asset.
+- Replaced the letter mark in the administrator sidebar and login branding.
+- Kept the CampusCare name in a light color against the navy palette for readability.
+- Verified the branded login rendering in a browser and passed the Django checks and 21 backend tests.
+
+## 2026-12-08 — Desktop shell sizing refinement
+
+- Increased the desktop sidebar width to 15.5rem with a larger brand mark and comfortable navigation padding.
+- Increased the workspace header height and horizontal spacing while retaining the compact mobile shell.
+- Passed the Tailwind build, Django system check, 21 backend tests, and whitespace validation.
+
+## 2026-12-08 — Request queue pagination
+
+- Added server-side pagination with 10 maintenance requests per page.
+- Added Previous and Next controls without page-number clutter.
+- Preserved search and status filters while navigating between pages.
+- Passed the full backend suite with 22 tests.
+
+## 2026-12-08 — Sticky workspace header
+
+- Made the Maintenance workspace header remain visible during page scrolling.
+- Added a subtle surface separation treatment while preserving the existing responsive shell.
+- Passed the Tailwind build, Django system check, and 22 backend tests.
+
+## 2026-12-08 — Request table actions
+
+- Replaced title-only request navigation with explicit Show actions.
+- Added Delete actions beside the request data in both administrator tables.
+- Routed deletion through Django Admin’s existing confirmation and authorization flow.
+- Passed the focused maintenance web tests and full backend suite.
 
 ## 2026-12-01 — Flutter Android foundation
 

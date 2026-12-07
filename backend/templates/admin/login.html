@@ -4,7 +4,9 @@
 {% block title %}{% if form.errors %}Error · {% endif %}Sign in · CampusCare{% endblock %}
 {% block branding %}
   <a class="cc-brand" href="{% url 'web-login-entry' %}">
-    <span class="cc-brand-mark" aria-hidden="true">C</span>
+    <span class="cc-brand-mark" aria-hidden="true">
+      <img src="{% static 'maintenance/images/campuscare-emblem.webp' %}" alt="">
+    </span>
     <span>CampusCare</span>
   </a>
 {% endblock %}

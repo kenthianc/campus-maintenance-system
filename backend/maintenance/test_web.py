@@ -40,6 +40,11 @@ class AdministratorWebTests(TestCase):
         self.assertContains(response, 'Request overview')
         self.assertContains(response, 'Submitted')
         self.assertContains(response, 'View requests')
+        self.assertContains(response, 'Show')
+        self.assertContains(response, 'Delete')
+        self.assertContains(response, 'cc-action-icon', count=2)
+        self.assertContains(response, 'aria-label="Show request')
+        self.assertContains(response, 'aria-label="Delete request')
 
     def test_root_redirects_to_login_with_dashboard_destination(self):
         response = self.client.get(reverse('web-login-entry'))
@@ -47,6 +52,26 @@ class AdministratorWebTests(TestCase):
             response, f"{reverse('admin:login')}?next={reverse('web-dashboard')}",
             fetch_redirect_response=False,
         )
+
+    def test_request_queue_paginates_in_tens(self):
+        for index in range(11):
+            MaintenanceRequest.objects.create(
+                requester=self.requester,
+                facility=self.item.facility,
+                category=self.item.category,
+                title=f'Additional request {index}',
+                description='Additional maintenance request.',
+            )
+        self.client.force_login(self.admin)
+        url = reverse('web-request-list')
+        first_page = self.client.get(url)
+        self.assertContains(first_page, 'Showing 1–10 of 12 requests')
+        self.assertContains(first_page, 'Next')
+        self.assertNotContains(first_page, 'Previous')
+        second_page = self.client.get(url, {'page': 2})
+        self.assertContains(second_page, 'Showing 11–12 of 12 requests')
+        self.assertContains(second_page, 'Previous')
+        self.assertNotContains(second_page, 'Next')
 
     def test_branded_login_keeps_django_return_target(self):
         dashboard = reverse('web-dashboard')

@@ -52,14 +52,15 @@
 {% if recent %}
 <div class="cc-table-wrap">
   <table class="table cc-table table-hover" role="table" aria-labelledby="recent-heading">
-    <thead role="rowgroup"><tr role="row"><th scope="col">Request</th><th scope="col">Facility</th><th scope="col">Status</th><th scope="col">Submitted</th></tr></thead>
+    <thead role="rowgroup"><tr role="row"><th scope="col">Request</th><th scope="col">Facility</th><th scope="col">Status</th><th scope="col">Submitted</th><th scope="col">Actions</th></tr></thead>
     <tbody role="rowgroup">
       {% for item in recent %}
       <tr role="row">
-        <td role="cell" class="cc-request-cell"><a href="{% url 'web-request-detail' item.pk %}">{{ item.title }}<span>{{ item.reference_number }}</span></a></td>
+        <td role="cell" class="cc-request-cell"><span class="cc-request-title">{{ item.title }}<span>{{ item.reference_number }}</span></span></td>
         <td role="cell"><span class="cc-cell-label" aria-hidden="true">Facility</span>{{ item.facility }}</td>
         <td role="cell"><span class="cc-cell-label" aria-hidden="true">Status</span>{% include 'maintenance/status.html' with value=item.status label=item.get_status_display only %}</td>
         <td role="cell"><span class="cc-cell-label" aria-hidden="true">Submitted</span><time datetime="{{ item.created_at|date:'c' }}">{{ item.created_at|date:'M j, Y' }}</time></td>
+        <td role="cell" class="cc-table-actions"><span class="cc-cell-label" aria-hidden="true">Actions</span><a class="btn btn-secondary cc-icon-button" href="{% url 'web-request-detail' item.pk %}" aria-label="Show request {{ item.reference_number }}" title="Show request">{% include 'maintenance/action_icon.html' with name='show' label='Show request' only %}</a><a class="btn btn-danger cc-icon-button" href="{% url 'admin:maintenance_maintenancerequest_delete' item.pk %}" aria-label="Delete request {{ item.reference_number }}" title="Delete request">{% include 'maintenance/action_icon.html' with name='delete' label='Delete request' only %}</a></td>
       </tr>
       {% endfor %}
     </tbody>
