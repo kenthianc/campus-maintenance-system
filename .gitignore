@@ -31,3 +31,8 @@ Thumbs.db
 *.log
 *.tmp
 *.bak
+
+# Frontend build dependencies
+node_modules/
+.playwright-cli/
+output/playwright/

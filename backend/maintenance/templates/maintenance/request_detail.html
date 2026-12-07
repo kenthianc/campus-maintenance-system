@@ -1,16 +1,66 @@
 {% extends 'maintenance/base.html' %}
 {% block title %}{{ item.reference_number }} · CampusCare{% endblock %}
 {% block content %}
-<a href="{% url 'web-request-list' %}" class="d-inline-block mb-3">← Back to requests</a>
-<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3"><div><h1 class="h3 mb-1">{{ item.title }}</h1><div class="text-muted">{{ item.reference_number }} · {{ item.created_at|date:'M j, Y g:i A' }}</div></div><span class="badge text-bg-primary fs-6">{{ item.get_status_display }}</span></div>
-<div class="row g-3">
-  <div class="col-lg-8">
-    <section class="card mb-3"><div class="card-body"><h2 class="h5">Request details</h2><p>{{ item.description|linebreaksbr }}</p><dl class="row mb-0"><dt class="col-sm-4">Requester</dt><dd class="col-sm-8">{{ item.requester }}</dd><dt class="col-sm-4">Location</dt><dd class="col-sm-8">{{ item.facility }}</dd><dt class="col-sm-4">Category</dt><dd class="col-sm-8">{{ item.category }}</dd><dt class="col-sm-4">Priority</dt><dd class="col-sm-8">{{ item.get_priority_display }}</dd></dl></div></section>
-    <section class="card"><div class="card-body"><h2 class="h5">Status history</h2><ul class="list-group list-group-flush">{% for entry in item.status_history.all %}<li class="list-group-item px-0"><strong>{{ entry.get_new_status_display }}</strong> by {{ entry.changed_by }} <span class="text-muted">{{ entry.changed_at|date:'M j, Y g:i A' }}</span>{% if entry.notes %}<div>{{ entry.notes }}</div>{% endif %}</li>{% empty %}<li class="list-group-item px-0">No status updates recorded.</li>{% endfor %}</ul></div></section>
+<header class="cc-header">
+  <a href="{% url 'web-request-list' %}" class="cc-back">← Back to requests</a>
+  <p>{{ item.reference_number }} · <time datetime="{{ item.created_at|date:'c' }}">{{ item.created_at|date:'M j, Y g:i A' }}</time></p>
+  <h1>{{ item.title }}</h1>
+  <div class="flex flex-wrap gap-2 mt-3">
+    {% include 'maintenance/status.html' with value=item.status label=item.get_status_display only %}
+    <span class="cc-chip" data-tone="{{ item.priority }}">{{ item.get_priority_display }} priority</span>
   </div>
-  <div class="col-lg-4">
-    <section class="card mb-3"><div class="card-body"><h2 class="h5">Technician assignment</h2>{% for assignment in item.assignments.all %}{% if assignment.is_active %}<p class="mb-2">Current technician <strong>{{ assignment.technician }}</strong></p>{% endif %}{% endfor %}{% if item.status == 'under_review' or item.status == 'assigned' or item.status == 'on_hold' %}<form method="post" action="{% url 'web-request-assign' item.pk %}">{% csrf_token %}<div class="mb-3"><label class="form-label" for="id_technician">Technician</label>{{ assignment_form.technician }}</div><div class="mb-3"><label class="form-label" for="id_notes">Notes</label>{{ assignment_form.notes }}</div><button class="btn btn-primary" type="submit">Assign technician</button></form>{% endif %}</div></section>
-    {% if status_form.fields.status.choices %}<section class="card"><div class="card-body"><h2 class="h5">Update status</h2><form method="post" action="{% url 'web-request-status' item.pk %}">{% csrf_token %}<div class="mb-3"><label class="form-label" for="id_status">New status</label>{{ status_form.status }}</div><div class="mb-3"><label class="form-label" for="id_notes">Notes</label>{{ status_form.notes }}</div><button class="btn btn-primary" type="submit">Save status</button></form></div></section>{% endif %}
+</header>
+<div class="cc-detail">
+  <section class="cc-panel">
+    <h2>Request details</h2>
+    <p>{{ item.description|linebreaksbr }}</p>
+    <dl class="grid gap-x-4 gap-y-2 sm:grid-cols-[minmax(7rem,1fr)_minmax(0,2fr)]">
+      <dt>Requester</dt><dd>{{ item.requester }}</dd>
+      <dt>Location</dt><dd>{{ item.facility }}</dd>
+      <dt>Category</dt><dd>{{ item.category }}</dd>
+    </dl>
+  </section>
+  <div class="cc-actions">
+    <section class="cc-panel">
+      <h2>Technician assignment</h2>
+      {% for assignment in item.assignments.all %}
+        {% if assignment.is_active %}<p>Current technician <strong>{{ assignment.technician }}</strong></p>{% endif %}
+        {% empty %}<p class="text-slate-600">No technician assigned.</p>{% endfor %}
+      {% if item.status == 'under_review' or item.status == 'assigned' or item.status == 'on_hold' %}
+      <form method="post" action="{% url 'web-request-assign' item.pk %}">
+        {% csrf_token %}
+        <div class="mb-3"><label class="form-label" for="{{ assignment_form.technician.id_for_label }}">Technician</label>{{ assignment_form.technician }}</div>
+        <div class="mb-3"><label class="form-label" for="assignment-notes">Assignment notes (optional)</label><textarea id="assignment-notes" name="{{ assignment_form.notes.html_name }}" class="form-control" rows="2"></textarea></div>
+        <button class="btn btn-primary" type="submit">Assign technician</button>
+      </form>
+      {% endif %}
+    </section>
+    {% if status_form.fields.status.choices %}
+    <section class="cc-panel">
+      <h2>Update status</h2>
+      <form method="post" action="{% url 'web-request-status' item.pk %}">
+        {% csrf_token %}
+        <div class="mb-3"><label class="form-label" for="{{ status_form.status.id_for_label }}">New status</label>{{ status_form.status }}</div>
+        <div class="mb-3"><label class="form-label" for="status-notes">Status notes (optional)</label><textarea id="status-notes" name="{{ status_form.notes.html_name }}" class="form-control" rows="2"></textarea></div>
+        <button class="btn btn-primary" type="submit">Save status</button>
+      </form>
+    </section>
+    {% endif %}
   </div>
+  <section class="cc-panel">
+    <h2>Status history</h2>
+    {% if item.status_history.all %}
+    <ol class="cc-history">
+      {% for entry in item.status_history.all %}
+      <li>
+        {% include 'maintenance/status.html' with value=entry.new_status label=entry.get_new_status_display only %}
+        {% if entry.changed_by %}<span class="ml-1">by {{ entry.changed_by }}</span>{% endif %}
+        <time class="mt-1" datetime="{{ entry.changed_at|date:'c' }}">{{ entry.changed_at|date:'M j, Y g:i A' }}</time>
+        {% if entry.notes %}<p class="mt-2">{{ entry.notes|linebreaksbr }}</p>{% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+    {% else %}<p class="text-slate-600">No status updates recorded.</p>{% endif %}
+  </section>
 </div>
 {% endblock %}

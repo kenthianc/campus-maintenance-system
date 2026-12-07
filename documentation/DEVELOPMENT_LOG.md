@@ -1,5 +1,22 @@
 # Development Log
 
+## 2026-12-04 — Administrator workspace refinement
+
+- Grouped dashboard metrics by operational purpose, introduced a dark navigation rail, and combined queue filters and results into one surface.
+- Django system check and all 21 Django tests passed.
+
+## 2026-12-04 — Web and Android interface refresh
+
+- Applied the CampusCare design system to Django sign-in, dashboard, queue, and request detail, and to the Flutter sign-in, request lists, detail, and submission form.
+- Verified the Django system and migration checks, the 21-test Django suite, Flutter static analysis, and the Flutter widget suite, including compact sign-in at increased text scale.
+
+## 2026-12-04 — Login entry point
+
+- Removed the public welcome page after feedback.
+- Routed `/` to administrator login with the dashboard as the destination after login.
+- Restored the administrator dashboard and Flutter request list to their prior appearance.
+
+
 ## 2026-11-30 — Environment assessment
 
 - Inspected the Django, PostgreSQL, Flutter, and Git environments.
@@ -56,6 +73,18 @@
 ## Known limitations
 
 - The Flutter application does not yet support Technician work updates, attachments, or notifications.
+
+## 2026-12-08 — Tailwind and Black & Gold visual foundation
+
+- Added a pinned Tailwind CSS 4.3.5 CLI build for Django templates.
+- Removed the Bootstrap CDN dependency from the operational administrator shell.
+- Added source scanning for Django templates and generated the static CampusCare stylesheet.
+- Applied the approved black, navy, gold, light gray, and white palette to the web shell and Flutter theme.
+- Preserved existing routes, forms, permissions, API behavior, status transitions, and request history.
+- Ran npm run build:css successfully.
+- Passed 21 Django tests, manage.py check, and manage.py makemigrations --check --dry-run.
+- Passed flutter analyze and all five Flutter widget tests.
+- Completed a browser smoke check of the branded login screen at http://127.0.0.1:8000/admin/login/.
 
 ## 2026-12-01 — Flutter Android foundation
 

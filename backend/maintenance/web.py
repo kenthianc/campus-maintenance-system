@@ -1,10 +1,12 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Count, Q
 from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from accounts.models import User
@@ -12,6 +14,10 @@ from accounts.models import User
 from .forms import AssignmentForm, StatusForm
 from .models import Assignment, MaintenanceRequest
 from .services import STATUS_TRANSITIONS, transition_request
+
+
+def login_entry(request):
+    return redirect_to_login(reverse('web-dashboard'), login_url=reverse('admin:login'))
 
 
 def administrator_required(view):

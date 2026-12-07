@@ -35,3 +35,11 @@ Request status changes use a transaction-based service. The service validates th
 ## 2026-11-30 — Keep development seed data deterministic
 
 The development seed command uses stable identifiers and updates existing seed records. Repeated runs produce consistent counts and support reproducible demonstrations and tests. Seed account passwords remain in the ignored local environment file.
+
+## 2026-12-08 — Use Tailwind CSS for the administrator operational interface
+
+The Django operational templates use a pinned Tailwind CSS 4.3.5 CLI build. The build scans Django templates and emits a static stylesheet without adding a runtime JavaScript UI dependency. Django Admin remains separately styled through its existing template system.
+
+## 2026-12-08 — Adopt the Black & Gold Elegance palette
+
+CampusCare uses black #000000, navy #14213D, gold #FCA311, light gray #E5E5E5, and white #FFFFFF as shared brand tokens across the Django interface and Flutter theme. Status colors retain semantic meaning where success, warning, and error communication requires additional contrast-safe colors.

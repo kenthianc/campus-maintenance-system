@@ -1,16 +1,54 @@
 {% extends 'maintenance/base.html' %}
 {% block title %}Requests · CampusCare{% endblock %}
 {% block content %}
-<h1 class="h3 mb-4">Maintenance requests</h1>
-<form method="get" class="row g-2 mb-3">
-  <div class="col-md-6"><label for="search" class="visually-hidden">Search requests</label><input id="search" name="q" value="{{ search }}" class="form-control" placeholder="Search reference, issue, or facility"></div>
-  <div class="col-md-3"><label for="status" class="visually-hidden">Status</label><select id="status" name="status" class="form-select"><option value="">All statuses</option>{% for value, label in statuses %}<option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
-  <div class="col-md-2"><button class="btn btn-primary w-100" type="submit">Filter</button></div>
+<header class="cc-header"><h1>Maintenance requests</h1></header>
+<section class="cc-panel cc-queue" aria-label="Request results">
+<form method="get" role="search" aria-label="Filter requests" class="cc-section-header">
+  <div class="grid gap-3 items-end md:grid-cols-[minmax(0,1fr)_minmax(12rem,16rem)_auto]">
+    <div>
+      <label for="search" class="form-label">Search requests</label>
+      <input id="search" name="q" value="{{ search }}" class="form-control" type="search" placeholder="Reference, issue, or facility">
+    </div>
+    <div>
+      <label for="status" class="form-label">Status</label>
+      <select id="status" name="status" class="form-select">
+        <option value="">All statuses</option>
+        {% for value, label in statuses %}<option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <button class="btn btn-primary" type="submit">Apply filters</button>
+      {% if search or selected_status %}<a class="btn btn-link" href="{% url 'web-request-list' %}">Clear filters</a>{% endif %}
+    </div>
+  </div>
 </form>
-<div class="table-responsive bg-white rounded border">
-  <table class="table table-hover mb-0"><thead><tr><th>Reference</th><th>Issue</th><th>Requester</th><th>Facility</th><th>Priority</th><th>Status</th></tr></thead><tbody>
-  {% for item in requests %}<tr><td><a href="{% url 'web-request-detail' item.pk %}">{{ item.reference_number }}</a></td><td>{{ item.title }}</td><td>{{ item.requester }}</td><td>{{ item.facility }}</td><td>{{ item.get_priority_display }}</td><td>{{ item.get_status_display }}</td></tr>
-  {% empty %}<tr><td colspan="6" class="text-muted text-center py-4">No matching requests.</td></tr>{% endfor %}
-  </tbody></table>
+{% if requests %}
+<div class="cc-table-wrap">
+  <table class="table cc-table table-hover" role="table" aria-label="Maintenance requests">
+    <thead role="rowgroup"><tr role="row"><th scope="col">Request</th><th scope="col">Requester</th><th scope="col">Facility</th><th scope="col">Priority</th><th scope="col">Status</th></tr></thead>
+    <tbody role="rowgroup">
+      {% for item in requests %}
+      <tr role="row">
+        <td role="cell" class="cc-request-cell"><a href="{% url 'web-request-detail' item.pk %}">{{ item.title }}<span>{{ item.reference_number }}</span></a></td>
+        <td role="cell"><span class="cc-cell-label" aria-hidden="true">Requester</span>{{ item.requester }}</td>
+        <td role="cell"><span class="cc-cell-label" aria-hidden="true">Facility</span>{{ item.facility }}</td>
+        <td role="cell"><span class="cc-cell-label" aria-hidden="true">Priority</span>{% include 'maintenance/status.html' with value=item.priority label=item.get_priority_display only %}</td>
+        <td role="cell"><span class="cc-cell-label" aria-hidden="true">Status</span>{% include 'maintenance/status.html' with value=item.status label=item.get_status_display only %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
 </div>
+<p class="cc-table-footer">{{ requests|length }} displayed{% if requests|length == 100 %} · Refine your filters to see a narrower set{% endif %}</p>
+{% else %}
+<div class="cc-empty">
+  {% if search or selected_status %}
+    <h2>No requests match these filters</h2>
+    <a href="{% url 'web-request-list' %}">Clear filters and see all requests</a>
+  {% else %}
+    <h2>No requests have been submitted yet</h2>
+  {% endif %}
+</div>
+{% endif %}
+</section>
 {% endblock %}

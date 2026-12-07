@@ -1,0 +1,9 @@
+{% extends "admin/login.html" %}
+{% load static %}
+
+{% block title %}{% if form.errors %}Error · {% endif %}Sign in · CampusCare{% endblock %}
+{% block branding %}<a class="cc-brand" href="{% url 'web-login-entry' %}">CampusCare</a>{% endblock %}
+{% block extrastyle %}
+  {{ block.super }}
+  <link href="{% static 'maintenance/campuscare.css' %}" rel="stylesheet">
+{% endblock %}

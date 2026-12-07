@@ -4,13 +4,19 @@ All notable CampusCare project changes are recorded here.
 
 ## Unreleased
 
+### Changed
+
+- Refined the administrator workspace with a dark navigation rail, a focused triage dashboard, and an integrated request queue toolbar.
+- Refreshed the CampusCare administrative site and Android workflows with shared colors, readable status labels, responsive layouts, and clearer form and request feedback.
+- Migrated the administrator operational interface from Bootstrap CDN styling to a pinned Tailwind CSS 4.3.5 build using the approved black, navy, gold, light gray, and white palette.
+
 ### Added
 
 - Authenticated attachment upload and download with file validation and request privacy checks.
 - Integration workflow tests and a demonstration and release checklist.
 - Flutter Android sign-in, secure token storage, request lists, details, and Requester submission.
 - Flutter Technician controls to start work, put a request on hold, and mark it resolved with confirmation and outcome feedback.
-- Maintenance Administrator dashboard and request workflow using Django Templates and Bootstrap.
+- Maintenance Administrator dashboard and request workflow using Django Templates with Tailwind CSS.
 - Core REST API with JWT authentication, role-scoped requests and assignments, facility catalogs, notifications, filtering, pagination, and OpenAPI documentation.
 - Six API integration tests.
 - Project documentation and AI-assisted development guidance.
@@ -25,6 +31,8 @@ All notable CampusCare project changes are recorded here.
 - Initial migration files for `accounts`, `facilities`, `maintenance`, and `notifications`.
 
 ### Changed
+
+- Routed `/` to administrator login, with the dashboard as the post-login destination.
 
 - Django now reads its secret key from the local environment file.
 - Django email uses the console backend during development.
