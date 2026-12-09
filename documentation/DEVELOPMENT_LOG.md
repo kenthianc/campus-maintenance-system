@@ -242,3 +242,5 @@ The fingerprinted CampusCare stylesheet is 19,133 bytes, or 4,657 bytes when gzi
 - The request form caches catalog results during the session and loads only the selected building's facilities. Existing drafts recover the building from their saved facility.
 - Measured the local list response at 3,790 versus 518 bytes for the demo Requester and 4,591 versus 535 bytes for the demo Technician. Each response in this comparison contained four requests.
 - Passed all 36 Django tests, Django's system and migration checks, Flutter analysis, and all 12 Flutter tests. Installed and launched the updated debug APK on the V2520 over USB.
+
+- Added the CampusCare web sign-in route and verified that successful administrator login opens the Dashboard, including when the form submits a Django Admin return URL. All 38 Django tests passed.

@@ -1,8 +1,16 @@
 from django import forms
+from django.contrib.auth.forms import AuthenticationForm
 
 from accounts.models import User
 
 from .models import MaintenanceRequest
+
+
+class WebLoginForm(AuthenticationForm):
+    def confirm_login_allowed(self, user):
+        super().confirm_login_allowed(user)
+        if user.role != User.Role.MAINTENANCE_ADMINISTRATOR:
+            raise forms.ValidationError('Maintenance Administrator access required.', code='invalid_role')
 
 
 class AssignmentForm(forms.Form):

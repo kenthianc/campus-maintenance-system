@@ -83,12 +83,27 @@ class AdministratorWebTests(TestCase):
         self.assertContains(response, 'Broken light')
         self.assertContains(response, 'WEB - Room 101')
 
-    def test_root_redirects_to_login_with_dashboard_destination(self):
+    def test_root_redirects_to_campuscare_login(self):
         response = self.client.get(reverse('web-login-entry'))
-        self.assertRedirects(
-            response, f"{reverse('admin:login')}?next={reverse('web-dashboard')}",
-            fetch_redirect_response=False,
-        )
+        self.assertRedirects(response, reverse('web-login'))
+
+    def test_campuscare_login_redirects_to_dashboard_even_with_admin_return_target(self):
+        url = reverse('web-login')
+        self.assertContains(self.client.get(url), 'Sign in · CampusCare')
+        response = self.client.post(url, {
+            'username': self.admin.username, 'password': 'Test-password-123!',
+            'next': reverse('admin:index'),
+        })
+        self.assertRedirects(response, reverse('web-dashboard'))
+        self.assertRedirects(self.client.get(reverse('web-login-entry')), reverse('web-dashboard'))
+
+    def test_campuscare_login_rejects_requesters_and_invalid_passwords(self):
+        url = reverse('web-login')
+        response = self.client.post(url, {'username': self.requester.username, 'password': 'Test-password-123!'})
+        self.assertContains(response, 'Maintenance Administrator access required.')
+        response = self.client.post(url, {'username': self.admin.username, 'password': 'invalid-password'})
+        self.assertTrue(response.context['form'].errors)
+        self.assertNotIn('_auth_user_id', self.client.session)
 
     def test_request_queue_paginates_in_tens(self):
         for index in range(11):
@@ -293,7 +308,7 @@ class AdministratorWebTests(TestCase):
             )
             url = reverse('web-request-attachment-download', args=[self.item.pk, attachment.pk])
             self.assertRedirects(
-                self.client.get(url), f"{reverse('admin:login')}?next={url}", fetch_redirect_response=False,
+                self.client.get(url), f"{reverse('web-login')}?next={url}", fetch_redirect_response=False,
             )
             for user in (self.requester, self.technician):
                 self.client.force_login(user)
@@ -322,5 +337,5 @@ class AdministratorWebTests(TestCase):
         self.client.force_login(self.admin)
         self.assertEqual(self.client.get(reverse('web-logout')).status_code, 405)
         response = self.client.post(reverse('web-logout'))
-        self.assertRedirects(response, reverse('admin:login'))
+        self.assertRedirects(response, reverse('web-login'))
         self.assertNotIn('_auth_user_id', self.client.session)
