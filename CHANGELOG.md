@@ -6,6 +6,7 @@ All notable CampusCare project changes are recorded here.
 
 ### Changed
 
+- Mobile requesters can save drafts and attach optional photo evidence. Interrupted submissions and uploads can retry on the same request.
 - Added an HTTPS deployment settings profile and kept Tailwind build sources out of Django's collected static files.
 - Preserved request queue search, status filter, and page through request details and updates. Improved keyboard access, form feedback, and the administrator profile and confirmation dialogs.
 - Reduced Dashboard database queries and indexed recent-request ordering for the Dashboard and Maintenance Requests queue.

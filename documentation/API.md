@@ -23,3 +23,5 @@ Collection responses use page-number pagination with 20 records per page. Reques
 The OpenAPI document is at `/api/schema/` and interactive documentation is at `/api/docs/`.
 
 Attachment uploads use multipart form data with a `file` field and optional `caption`. Accepted formats are PNG, JPEG, and PDF up to 5 MB. Downloads require authentication and request access. Notification delivery and broader administrator management endpoints remain planned.
+
+Request creation and attachment uploads accept an optional UUID in the `Idempotency-Key` header. Keep the same key when retrying the same operation. The first successful submission returns `201 Created`, and a replay returns `200 OK` with the original resource. Request keys are scoped to the requester. Upload keys are scoped to the request and uploader.

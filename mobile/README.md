@@ -4,7 +4,7 @@ This Flutter application will provide the CampusCare Android interface for Reque
 
 ## Current state
 
-The app now supports sign-in, secure token storage, request lists and details, and Requester submission. Technician updates, attachments, and notifications remain pending.
+The app supports sign-in, secure token storage, request lists and details, Requester submission with optional photo evidence, and Technician status updates. New request drafts are stored on the device per account and server. When a request succeeds but its photo upload fails, the app preserves the request reference so the Requester can retry on that request or return to the queue.
 
 For the Android emulator, run Django with `python manage.py runserver 0.0.0.0:8000`. The default API URL is `http://10.0.2.2:8000/api`. Override it with `--dart-define=API_BASE_URL=<url>`.
 

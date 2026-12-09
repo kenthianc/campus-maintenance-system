@@ -1,6 +1,7 @@
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.http import FileResponse
+from django.shortcuts import get_object_or_404
 from rest_framework import serializers, status
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
@@ -16,6 +17,16 @@ from .serializers import (
     MaintenanceRequestSerializer, StatusTransitionSerializer,
 )
 from .services import transition_request
+
+
+def idempotency_key(request):
+    value = request.headers.get('Idempotency-Key')
+    if value is None:
+        return None
+    try:
+        return serializers.UUIDField().run_validation(value)
+    except serializers.ValidationError as error:
+        raise serializers.ValidationError({'idempotency_key': error.detail}) from error
 
 
 class MaintenanceRequestViewSet(ModelViewSet):
@@ -37,16 +48,26 @@ class MaintenanceRequestViewSet(ModelViewSet):
             return queryset.filter(assignments__technician=user, assignments__is_active=True)
         return queryset.filter(requester=user)
 
-    def perform_create(self, serializer):
-        if self.request.user.role != User.Role.REQUESTER:
+    @transaction.atomic
+    def create(self, request, *args, **kwargs):
+        if request.user.role != User.Role.REQUESTER:
             raise PermissionDenied('Only Requesters can submit maintenance requests.')
-        with transaction.atomic():
-            request = serializer.save(requester=self.request.user)
-            StatusHistory.objects.create(
-                request=request,
-                new_status=MaintenanceRequest.Status.SUBMITTED,
-                changed_by=self.request.user,
-            )
+        key = idempotency_key(request)
+        if key is not None:
+            # Serialize retries for this requester, including the first insert.
+            User.objects.select_for_update().only('pk').get(pk=request.user.pk)
+            existing = MaintenanceRequest.objects.filter(requester=request.user, submission_key=key).first()
+            if existing:
+                return Response(self.get_serializer(existing).data)
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        item = serializer.save(requester=request.user, submission_key=key)
+        StatusHistory.objects.create(
+            request=item,
+            new_status=MaintenanceRequest.Status.SUBMITTED,
+            changed_by=request.user,
+        )
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     @action(detail=True, methods=('post',))
     def transition(self, request, pk=None):
@@ -77,22 +98,30 @@ class MaintenanceRequestViewSet(ModelViewSet):
 
     @action(detail=True, methods=('get', 'post'), parser_classes=(MultiPartParser, FormParser))
     def attachments(self, request, pk=None):
-        maintenance_request = self.get_object()
         if request.method == 'GET':
-            records = maintenance_request.attachments.all()
+            records = self.get_object().attachments.all()
             return Response(AttachmentSerializer(records, many=True).data)
-        if maintenance_request.status in {
-            MaintenanceRequest.Status.CLOSED, MaintenanceRequest.Status.CANCELLED,
-        }:
-            raise serializers.ValidationError({'file': 'This request no longer accepts attachments.'})
-        form = AttachmentUploadSerializer(data=request.data)
-        form.is_valid(raise_exception=True)
-        uploaded = form.validated_data['file']
-        attachment = Attachment.objects.create(
-            request=maintenance_request, uploaded_by=request.user,
-            file=uploaded, caption=form.validated_data.get('caption', ''),
-            attachment_type=Attachment.Type.DOCUMENT if uploaded.name.lower().endswith('.pdf') else Attachment.Type.PHOTO,
-        )
+        key = idempotency_key(request)
+        with transaction.atomic():
+            scoped = self.filter_queryset(self.get_queryset()).prefetch_related(None)
+            maintenance_request = get_object_or_404(scoped.select_for_update(of=('self',)), pk=pk)
+            self.check_object_permissions(request, maintenance_request)
+            if key is not None:
+                existing = maintenance_request.attachments.filter(uploaded_by=request.user, upload_key=key).first()
+                if existing:
+                    return Response(AttachmentSerializer(existing).data)
+            if maintenance_request.status in {
+                MaintenanceRequest.Status.CLOSED, MaintenanceRequest.Status.CANCELLED,
+            }:
+                raise serializers.ValidationError({'file': 'This request no longer accepts attachments.'})
+            form = AttachmentUploadSerializer(data=request.data)
+            form.is_valid(raise_exception=True)
+            uploaded = form.validated_data['file']
+            attachment = Attachment.objects.create(
+                request=maintenance_request, uploaded_by=request.user, upload_key=key,
+                file=uploaded, caption=form.validated_data.get('caption', ''),
+                attachment_type=Attachment.Type.DOCUMENT if uploaded.name.lower().endswith('.pdf') else Attachment.Type.PHOTO,
+            )
         return Response(AttachmentSerializer(attachment).data, status=status.HTTP_201_CREATED)
 
     @action(detail=True, methods=('get',), url_path=r'attachments/(?P<attachment_id>\d+)/download')

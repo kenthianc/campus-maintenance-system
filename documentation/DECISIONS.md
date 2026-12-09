@@ -55,3 +55,7 @@ The Dashboard and the unfiltered request queue order requests by creation time. 
 ## 2026-12-09 — Opt-in HTTPS deployment settings
 
 Hosted deployments use `config.settings_deploy` to enable HTTPS and secure cookies, require explicit hosts, and serve fingerprinted static assets. The default configuration continues to support local development. The web server serves collected assets outside Django, and uploaded maintenance evidence stays in private storage.
+
+## 2026-12-09 — Save mobile reports before uploading optional evidence
+
+Flutter stores an app-private draft per API environment and signed-in account. The client keeps the request key and the selected photo key across retries. Django scopes the request key to its requester and the photo key to the request and uploader. A replay returns the original resource, allowing a requester to recover from a dropped response without creating another request or attachment.

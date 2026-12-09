@@ -1,145 +1,13 @@
-import 'dart:convert';
-
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:http/http.dart' as http;
 
 import 'campus_theme.dart';
+import 'campuscare_api.dart';
+import 'new_request_page.dart';
+import 'request_draft.dart';
 
-const apiBase = String.fromEnvironment(
-  'API_BASE_URL',
-  defaultValue: 'http://10.0.2.2:8000/api',
-);
+export 'campuscare_api.dart';
 
 void main() => runApp(const CampusCareApp());
-
-class CampusCareApi {
-  CampusCareApi({http.Client? client, FlutterSecureStorage? storage})
-    : client = client ?? http.Client(),
-      storage = storage ?? const FlutterSecureStorage();
-
-  final http.Client client;
-  final FlutterSecureStorage storage;
-  String? access;
-  String? refreshToken;
-
-  Future<void> signIn(String username, String password) async {
-    final response = await client.post(
-      Uri.parse('$apiBase/auth/token/'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({'username': username, 'password': password}),
-    );
-    if (response.statusCode != 200) {
-      throw Exception('Invalid username or password');
-    }
-    final data = jsonDecode(response.body) as Map<String, dynamic>;
-    access = data['access'] as String;
-    refreshToken = data['refresh'] as String;
-    await storage.write(key: 'access', value: access);
-    await storage.write(key: 'refresh', value: refreshToken);
-  }
-
-  Future<bool> restore() async {
-    access = await storage.read(key: 'access');
-    refreshToken = await storage.read(key: 'refresh');
-    if (access == null) return false;
-    try {
-      await get('/me/');
-      return true;
-    } catch (_) {
-      await signOut();
-      return false;
-    }
-  }
-
-  Future<void> signOut() async {
-    access = null;
-    refreshToken = null;
-    await storage.delete(key: 'access');
-    await storage.delete(key: 'refresh');
-  }
-
-  Future<dynamic> get(String path) => send('GET', path);
-  Future<dynamic> post(String path, Map<String, dynamic> body) =>
-      send('POST', path, body);
-
-  Future<List<dynamic>> getAll(String path) async {
-    final items = <dynamic>[];
-    String? next = path;
-    while (next != null) {
-      final page = await get(next) as Map<String, dynamic>;
-      items.addAll(page['results'] as List<dynamic>);
-      final nextUrl = page['next'] as String?;
-      if (nextUrl == null) {
-        next = null;
-      } else {
-        final uri = Uri.parse(nextUrl);
-        next =
-            '${uri.path.substring('/api'.length)}${uri.hasQuery ? '?${uri.query}' : ''}';
-      }
-    }
-    return items;
-  }
-
-  Future<dynamic> send(
-    String method,
-    String path, [
-    Map<String, dynamic>? body,
-  ]) async {
-    var response = await request(method, path, body);
-    if (response.statusCode == 401 && refreshToken != null) {
-      final refreshed = await client.post(
-        Uri.parse('$apiBase/auth/token/refresh/'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'refresh': refreshToken}),
-      );
-      if (refreshed.statusCode == 200) {
-        access =
-            (jsonDecode(refreshed.body) as Map<String, dynamic>)['access']
-                as String;
-        await storage.write(key: 'access', value: access);
-        response = await request(method, path, body);
-      }
-    }
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw Exception(_errorMessage(response));
-    }
-    return jsonDecode(response.body);
-  }
-
-  String _errorMessage(http.Response response) {
-    try {
-      final payload = jsonDecode(response.body);
-      if (payload is Map<String, dynamic>) {
-        final detail = payload['detail'];
-        if (detail is String && detail.isNotEmpty) return detail;
-        if (payload.isNotEmpty) {
-          return payload.entries
-              .map((entry) => '${entry.key}: ${entry.value}')
-              .join('; ');
-        }
-      }
-    } on FormatException {
-      // Malformed or non-JSON responses use the HTTP status fallback.
-    }
-    return 'Request failed (${response.statusCode})';
-  }
-
-  Future<http.Response> request(
-    String method,
-    String path,
-    Map<String, dynamic>? body,
-  ) {
-    final uri = Uri.parse('$apiBase$path');
-    final headers = {
-      'Authorization': 'Bearer $access',
-      'Content-Type': 'application/json',
-    };
-    return method == 'POST'
-        ? client.post(uri, headers: headers, body: jsonEncode(body))
-        : client.get(uri, headers: headers);
-  }
-}
 
 class CampusCareApp extends StatefulWidget {
   const CampusCareApp({super.key, this.api});
@@ -334,6 +202,7 @@ class _RequestListPageState extends State<RequestListPage> {
   String? error;
   bool loading = true;
   bool refreshing = false;
+  RequestDraftStore? draftStore;
 
   @override
   void initState() {
@@ -523,15 +392,25 @@ class _RequestListPageState extends State<RequestListPage> {
       floatingActionButton: isRequester
           ? FloatingActionButton.extended(
               onPressed: () async {
-                final submitted = await Navigator.push<bool>(
+                final accountId = profile?['id'];
+                if (accountId is! int) return;
+                draftStore ??= RequestDraftStore(
+                  accountId: accountId,
+                  apiBase: apiBase,
+                );
+                final reference = await Navigator.push<String>(
                   context,
-                  MaterialPageRoute<bool>(
-                    builder: (_) => NewRequestPage(api: widget.api),
+                  MaterialPageRoute<String>(
+                    builder: (_) => NewRequestPage(
+                      api: widget.api,
+                      accountId: accountId,
+                      draftStore: draftStore,
+                    ),
                   ),
                 );
-                if (!context.mounted || submitted != true) return;
+                if (!context.mounted || reference == null) return;
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Request submitted.')),
+                  SnackBar(content: Text('Request $reference submitted.')),
                 );
                 await reload();
               },
@@ -772,225 +651,4 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
     final time = format.formatTimeOfDay(TimeOfDay.fromDateTime(date));
     return '${format.formatMediumDate(date)} · $time';
   }
-}
-
-class NewRequestPage extends StatefulWidget {
-  const NewRequestPage({super.key, required this.api});
-  final CampusCareApi api;
-  @override
-  State<NewRequestPage> createState() => _NewRequestPageState();
-}
-
-class _NewRequestPageState extends State<NewRequestPage> {
-  final formKey = GlobalKey<FormState>();
-  final title = TextEditingController();
-  final description = TextEditingController();
-  List<dynamic> facilities = [];
-  List<dynamic> categories = [];
-  int? facility;
-  int? category;
-  String? error;
-  String? catalogError;
-  bool loadingCatalog = true;
-  bool busy = false;
-
-  @override
-  void initState() {
-    super.initState();
-    load();
-  }
-
-  @override
-  void dispose() {
-    title.dispose();
-    description.dispose();
-    super.dispose();
-  }
-
-  Future<void> load() async {
-    setState(() {
-      loadingCatalog = true;
-      catalogError = null;
-    });
-    try {
-      final facilityPage = await widget.api.getAll('/facilities/');
-      final categoryPage = await widget.api.getAll('/categories/');
-      if (mounted) {
-        setState(() {
-          facilities = facilityPage;
-          categories = categoryPage;
-          loadingCatalog = false;
-        });
-      }
-    } catch (exception) {
-      if (mounted) {
-        setState(() {
-          catalogError = exception.toString().replaceFirst('Exception: ', '');
-          loadingCatalog = false;
-        });
-      }
-    }
-  }
-
-  Future<void> submit() async {
-    if (busy ||
-        loadingCatalog ||
-        catalogError != null ||
-        !validateCampusForm(formKey.currentState!)) {
-      return;
-    }
-    setState(() {
-      busy = true;
-      error = null;
-    });
-    try {
-      await widget.api.post('/requests/', {
-        'title': title.text.trim(),
-        'description': description.text.trim(),
-        'facility': facility,
-        'category': category,
-      });
-      if (mounted) {
-        Navigator.pop(context, true);
-      }
-    } catch (exception) {
-      if (mounted) {
-        setState(
-          () => error = exception.toString().replaceFirst('Exception: ', ''),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('New request')),
-    body: CampusContent(
-      maxWidth: 480,
-      child: Form(
-        key: formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Text(
-              'Location and category',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 12),
-            if (loadingCatalog)
-              const LinearProgressIndicator(
-                semanticsLabel: 'Loading facilities and categories',
-              ),
-            if (catalogError != null)
-              RequestNotice(
-                title: 'Could not load facilities or categories',
-                message: catalogError!,
-                isError: true,
-                action: OutlinedButton(
-                  onPressed: load,
-                  child: const Text('Retry'),
-                ),
-              ),
-            if (!loadingCatalog &&
-                catalogError == null &&
-                (facilities.isEmpty || categories.isEmpty))
-              RequestNotice(
-                title: 'Request options unavailable',
-                message: 'A facility and category are required before you can submit.',
-                action: OutlinedButton(
-                  onPressed: load,
-                  child: const Text('Reload options'),
-                ),
-              ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<int>(
-              initialValue: facility,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Facility'),
-              items: [
-                for (final item in facilities)
-                  DropdownMenuItem(
-                    value: item['id'] as int,
-                    child: Text(
-                      item['name'] as String,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-              ],
-              validator: (value) => value == null ? 'Select a facility' : null,
-              onChanged: busy || loadingCatalog || catalogError != null
-                  ? null
-                  : (value) => facility = value,
-            ),
-            const SizedBox(height: 16),
-            DropdownButtonFormField<int>(
-              initialValue: category,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Category'),
-              items: [
-                for (final item in categories)
-                  DropdownMenuItem(
-                    value: item['id'] as int,
-                    child: Text(
-                      item['name'] as String,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-              ],
-              validator: (value) => value == null ? 'Select a category' : null,
-              onChanged: busy || loadingCatalog || catalogError != null
-                  ? null
-                  : (value) => category = value,
-            ),
-            const SizedBox(height: 24),
-            Text(
-              'Issue details',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: title,
-              readOnly: busy,
-              textInputAction: TextInputAction.next,
-              validator: (value) =>
-                  value!.trim().isEmpty ? 'Enter an issue title' : null,
-              decoration: const InputDecoration(labelText: 'Issue title'),
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: description,
-              readOnly: busy,
-              minLines: 3,
-              maxLines: 5,
-              validator: (value) =>
-                  value!.trim().isEmpty ? 'Describe the issue' : null,
-              decoration: const InputDecoration(labelText: 'Description'),
-            ),
-            if (error != null) ...[
-              const SizedBox(height: 16),
-              RequestNotice(
-                title: 'Could not submit request',
-                message: error!,
-                isError: true,
-              ),
-            ],
-            const SizedBox(height: 24),
-            FilledButton(
-              onPressed:
-                  busy ||
-                      loadingCatalog ||
-                      catalogError != null ||
-                      facilities.isEmpty ||
-                      categories.isEmpty
-                  ? null
-                  : submit,
-              child: Text(busy ? 'Submitting request…' : 'Submit request'),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
 }

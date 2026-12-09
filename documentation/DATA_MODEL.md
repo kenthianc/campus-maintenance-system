@@ -40,6 +40,8 @@ Classifies work such as electrical, plumbing, air conditioning, carpentry, or cl
 
 Stores the requester, location, category, title, description, priority, status, preferred schedule, lifecycle timestamps, and generated reference number.
 
+An optional submission UUID is unique for each requester when supplied by a client. It identifies the same request across submission retries.
+
 ### Assignment
 
 Records which technician was assigned, who assigned them, assignment notes, acceptance and completion timestamps, and whether the assignment is current. A database constraint permits only one active assignment for each request.
@@ -47,6 +49,8 @@ Records which technician was assigned, who assigned them, assignment notes, acce
 ### Attachment
 
 Stores a file uploaded for a request, its uploader, type, caption, and upload timestamp. Files are stored below `media/maintenance_requests/<reference>/`.
+
+An optional upload UUID is unique within a request and uploader. It identifies the same stored attachment across upload retries.
 
 ### StatusHistory
 

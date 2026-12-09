@@ -1,12 +1,15 @@
-from django.urls import reverse
-from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import override_settings
-from rest_framework.test import APITestCase
+from pathlib import Path
 from tempfile import TemporaryDirectory
+from uuid import uuid4
+
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import Client, override_settings
+from django.urls import reverse
+from rest_framework.test import APITestCase
 
 from accounts.models import User
 from facilities.models import Building, Facility, ServiceCategory
-from maintenance.models import Assignment, MaintenanceRequest, StatusHistory
+from maintenance.models import Assignment, Attachment, MaintenanceRequest, StatusHistory
 from notifications.models import Notification
 
 
@@ -51,6 +54,56 @@ class CampusCareApiTests(APITestCase):
         self.assertEqual(StatusHistory.objects.filter(request=request).count(), 1)
         self.authenticate(self.other_requester)
         self.assertEqual(self.client.get(reverse('request-detail', args=[request.pk])).status_code, 404)
+
+    def test_submission_retries_return_the_original_request_without_an_extra_history_record(self):
+        url = reverse('request-list')
+        key = str(uuid4())
+        item = {
+            'facility': self.facility.pk, 'category': self.category.pk,
+            'title': 'Faulty outlet', 'description': 'The outlet has no power.',
+        }
+        self.authenticate(self.requester)
+        self.assertEqual(self.client.post(url, item, HTTP_IDEMPOTENCY_KEY='invalid').status_code, 400)
+        created = self.client.post(url, item, HTTP_IDEMPOTENCY_KEY=key)
+        returned = self.client.post(url, item, HTTP_IDEMPOTENCY_KEY=key)
+        self.assertEqual(created.status_code, 201)
+        self.assertEqual(returned.status_code, 200)
+        self.assertEqual(returned.data['reference_number'], created.data['reference_number'])
+        self.assertEqual(MaintenanceRequest.objects.filter(requester=self.requester).count(), 1)
+        self.assertEqual(StatusHistory.objects.filter(request_id=created.data['id']).count(), 1)
+        self.authenticate(self.other_requester)
+        other = self.client.post(url, item, HTTP_IDEMPOTENCY_KEY=key)
+        self.assertEqual(other.status_code, 201)
+        self.assertNotEqual(other.data['id'], created.data['id'])
+        self.authenticate(self.technician)
+        self.assertEqual(self.client.post(url, item, HTTP_IDEMPOTENCY_KEY=key).status_code, 403)
+
+    def test_photo_upload_retry_uses_the_same_record_and_stored_file(self):
+        item = MaintenanceRequest.objects.create(
+            requester=self.requester, facility=self.facility, category=self.category,
+            title='Broken fixture', description='The fixture is broken.',
+        )
+        url = reverse('request-attachments', args=[item.pk])
+        key = str(uuid4())
+        with TemporaryDirectory() as directory, override_settings(MEDIA_ROOT=directory):
+            self.authenticate(self.requester)
+            for expected_status in (201, 200):
+                photo = SimpleUploadedFile('evidence.jpg', b'\xff\xd8\xff\xe0example', content_type='image/jpeg')
+                response = self.client.post(
+                    url, {'file': photo, 'caption': 'Damaged fixture'}, format='multipart', HTTP_IDEMPOTENCY_KEY=key,
+                )
+                self.assertEqual(response.status_code, expected_status)
+                self.assertEqual(response.data['id'], Attachment.objects.get(request=item).pk)
+                self.assertEqual(response.data['attachment_type'], Attachment.Type.PHOTO)
+            self.assertEqual(len(list(Path(directory).rglob('*.jpg'))), 1)
+            admin_web = Client()
+            admin_web.force_login(self.admin)
+            detail = admin_web.get(reverse('web-request-detail', args=[item.pk]))
+            attachment_url = reverse('web-request-attachment-download', args=[item.pk, response.data['id']])
+            self.assertContains(detail, 'Damaged fixture')
+            self.assertContains(detail, f'href="{attachment_url}"')
+            self.authenticate(self.other_requester)
+            self.assertEqual(self.client.post(url, {}, format='multipart', HTTP_IDEMPOTENCY_KEY=key).status_code, 404)
 
     def test_admin_assigns_technician_and_technician_resolves(self):
         request = MaintenanceRequest.objects.create(
