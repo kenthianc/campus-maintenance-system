@@ -6,6 +6,9 @@ All notable CampusCare project changes are recorded here.
 
 ### Changed
 
+- CampusCare web sign-in opens the Maintenance Dashboard after successful authentication.
+- Moved the login emblem from the hero photo to the sign-in panel above “CampusCare operations”.
+- Mobile request lists now load page by page and open current details on demand. The app preserves saved sessions through temporary network failures and narrows facility choices by building.
 - Mobile requesters can save drafts and attach optional photo evidence. Interrupted submissions and uploads can retry on the same request.
 - Added an HTTPS deployment settings profile and kept Tailwind build sources out of Django's collected static files.
 - Preserved request queue search, status filter, and page through request details and updates. Improved keyboard access, form feedback, and the administrator profile and confirmation dialogs.

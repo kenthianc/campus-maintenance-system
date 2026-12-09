@@ -65,10 +65,17 @@ void main() {
       }
 
       await openDraft();
+      expect(find.text('Science Hall'), findsOneWidget);
+      expect(find.text('Room 101'), findsOneWidget);
       await tester.tap(find.text('Choose photo'));
       await tester.pumpAndSettle();
       expect(picker.sourceUsed, ImageSource.gallery);
       expect(store.data?['photo'], storedPhotoName);
+      expect(store.data?['building'], 3);
+      expect(
+        api.catalogPaths,
+        containsAll(['/buildings/', '/facilities/?building=3']),
+      );
 
       await tester.tap(find.text('Submit request'));
       await tester.pumpAndSettle();
@@ -169,15 +176,27 @@ class GalleryPicker extends Fake implements ImagePicker {
 class EvidenceApi extends CampusCareApi {
   final submissions = <String>[];
   final uploads = <(int, String)>[];
+  final catalogPaths = <String>[];
 
   @override
-  Future<List<dynamic>> getAll(String path) async => path == '/facilities/'
-      ? [
-          {'id': 1, 'name': 'Room 101'},
-        ]
-      : [
-          {'id': 2, 'name': 'Electrical'},
-        ];
+  Future<dynamic> get(String path) async => {'id': 1, 'building': 3};
+
+  @override
+  Future<List<dynamic>> getAll(String path) async {
+    catalogPaths.add(path);
+    return switch (path) {
+      '/buildings/' => [
+        {'id': 3, 'name': 'Science Hall'},
+      ],
+      '/facilities/?building=3' => [
+        {'id': 1, 'name': 'Room 101'},
+      ],
+      '/categories/' => [
+        {'id': 2, 'name': 'Electrical'},
+      ],
+      _ => throw StateError('Unexpected catalog path: $path'),
+    };
+  }
 
   @override
   Future<Map<String, dynamic>> submitRequest(

@@ -20,6 +20,8 @@ The API is available under `/api/`. Protected endpoints require `Authorization: 
 
 Collection responses use page-number pagination with 20 records per page. Requests can be filtered by status, priority, category, and facility. Facilities can be filtered by building. Assignments can be filtered by technician and active state. Notifications can be filtered by read state.
 
+Mobile lists can request `/api/requests/?summary=1` for paginated IDs, references, titles, statuses, and priorities. Retrieve `/api/requests/{id}/` for the latest description and status history. The default list response still includes its existing detail fields.
+
 The OpenAPI document is at `/api/schema/` and interactive documentation is at `/api/docs/`.
 
 Attachment uploads use multipart form data with a `file` field and optional `caption`. Accepted formats are PNG, JPEG, and PDF up to 5 MB. Downloads require authentication and request access. Notification delivery and broader administrator management endpoints remain planned.

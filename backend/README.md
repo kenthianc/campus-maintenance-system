@@ -2,7 +2,7 @@
 
 The backend provides the CampusCare domain model, Django Admin, future web interface, and REST API.
 
-The Maintenance Administrator interface starts at `/dashboard/`. Use a seeded administrator account to sign in through Django's `/admin/login/` page.
+Open `/` to sign into CampusCare with a Maintenance Administrator account. Successful sign-in opens `/dashboard/`.
 
 ## Applications
 

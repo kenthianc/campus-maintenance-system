@@ -1,6 +1,6 @@
 # Project Status
 
-Last updated on December 9, 2026.
+Last updated on December 10, 2026.
 
 ## Completed
 
@@ -26,9 +26,10 @@ Last updated on December 9, 2026.
 - Role-scoped API access and page-number pagination configured.
 - Thirteen backend tests passed, including API integration tests.
 - Maintenance Administrator dashboard, request queue, request detail, assignment, and status forms implemented.
-- Root URL routes to administrator login and returns to the dashboard after login.
+- The root URL opens CampusCare sign-in for visitors. A successful Maintenance Administrator login opens the Dashboard.
 - Flutter sign-in, secure token storage, request lists, details, and Requester submission implemented.
 - Mobile Requesters can attach camera or gallery photos, recover a draft, and retry uploading evidence to the saved request.
+- Mobile lists load summaries page by page. Request details load on demand, temporary connection failures preserve the saved session, and the request form filters facilities by building.
 - Technician status updates for assigned requests implemented in Flutter, with confirmation and success/error feedback.
 - Authenticated PNG, JPEG, and PDF uploads and downloads added with request access checks.
 - Eighteen backend tests and the Flutter widget test passed during Part 8 verification.

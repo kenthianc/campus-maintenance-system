@@ -35,6 +35,13 @@ class StatusHistorySerializer(serializers.ModelSerializer):
         fields = ('id', 'previous_status', 'new_status', 'changed_by', 'notes', 'changed_at')
 
 
+class MaintenanceRequestSummarySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = MaintenanceRequest
+        fields = ('id', 'reference_number', 'title', 'status', 'priority')
+        read_only_fields = fields
+
+
 class MaintenanceRequestSerializer(serializers.ModelSerializer):
     facility = serializers.PrimaryKeyRelatedField(
         queryset=Facility.objects.filter(is_active=True, building__is_active=True)

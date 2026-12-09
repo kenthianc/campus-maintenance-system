@@ -37,8 +37,10 @@ class _NewRequestPageState extends State<NewRequestPage> {
       RequestDraftStore(accountId: widget.accountId, apiBase: apiBase);
   late final picker = widget.imagePicker ?? ImagePicker();
 
+  List<dynamic> buildings = [];
   List<dynamic> facilities = [];
   List<dynamic> categories = [];
+  int? building;
   int? facility;
   int? category;
   String submissionKey = const Uuid().v4();
@@ -49,9 +51,12 @@ class _NewRequestPageState extends State<NewRequestPage> {
   bool picking = false;
   bool loadingDraft = true;
   bool loadingCatalog = true;
+  bool loadingRooms = false;
+  int roomLoadGeneration = 0;
   bool draftLoadFailed = false;
   String? draftError;
   String? catalogError;
+  String? roomsError;
   String? actionError;
   String? pendingAction;
 
@@ -85,6 +90,7 @@ class _NewRequestPageState extends State<NewRequestPage> {
         title.text = draft['title'] as String? ?? '';
         description.text = draft['description'] as String? ?? '';
         caption.text = draft['caption'] as String? ?? '';
+        building = draft['building'] as int?;
         facility = draft['facility'] as int?;
         category = draft['category'] as int?;
         submissionKey = draft['submissionKey'] as String;
@@ -123,27 +129,92 @@ class _NewRequestPageState extends State<NewRequestPage> {
     }
   }
 
-  Future<void> loadCatalog() async {
+  Future<void> loadCatalog({bool refresh = false}) async {
     setState(() {
       loadingCatalog = true;
       catalogError = null;
     });
+    int? selectedBuilding = building;
     try {
       final lists = await Future.wait([
-        widget.api.getAll('/facilities/'),
-        widget.api.getAll('/categories/'),
+        widget.api.getCatalog('/buildings/', refresh: refresh),
+        widget.api.getCatalog('/categories/', refresh: refresh),
       ]);
       if (!mounted) return;
+      if (selectedBuilding == null && facility != null) {
+        try {
+          final savedRoom = await widget.api.get(
+            '/facilities/$facility/',
+          ) as Map<String, dynamic>;
+          selectedBuilding = savedRoom['building'] as int;
+        } on ApiRequestError catch (error) {
+          if (error.statusCode != 404) rethrow;
+        }
+      }
+      if (!mounted) return;
       setState(() {
-        facilities = lists.first;
+        buildings = lists.first;
         categories = lists.last;
-        if (!facilities.any((item) => item['id'] == facility)) facility = null;
+        building = buildings.any((item) => item['id'] == selectedBuilding)
+            ? selectedBuilding
+            : null;
+        if (building == null) {
+          facility = null;
+          facilities = [];
+          roomsError = null;
+          loadingRooms = false;
+          roomLoadGeneration++;
+        }
         if (!categories.any((item) => item['id'] == category)) category = null;
       });
+      if (building case final int id) await loadRooms(id, refresh: refresh);
     } on Exception catch (error) {
       if (mounted) setState(() => catalogError = errorMessage(error));
     } finally {
       if (mounted) setState(() => loadingCatalog = false);
+    }
+  }
+
+  void chooseBuilding(int? value) {
+    if (value == building) return;
+    setState(() {
+      building = value;
+      facility = null;
+      facilities = [];
+      roomsError = null;
+      loadingRooms = false;
+      roomLoadGeneration++;
+    });
+    draftEdited();
+    if (value != null) unawaited(loadRooms(value));
+  }
+
+  Future<void> loadRooms(int id, {bool refresh = false}) async {
+    final generation = ++roomLoadGeneration;
+    setState(() {
+      loadingRooms = true;
+      roomsError = null;
+    });
+    try {
+      final rooms = await widget.api.getCatalog(
+        '/facilities/?building=$id',
+        refresh: refresh,
+      );
+      if (!mounted || building != id || generation != roomLoadGeneration) {
+        return;
+      }
+      setState(() {
+        facilities = rooms;
+        if (!rooms.any((room) => room['id'] == facility)) facility = null;
+      });
+    } on Exception catch (error) {
+      if (mounted && generation == roomLoadGeneration) {
+        setState(() => roomsError = errorMessage(error));
+      }
+    } finally {
+      if (mounted && generation == roomLoadGeneration) {
+        setState(() => loadingRooms = false);
+      }
     }
   }
 
@@ -152,6 +223,7 @@ class _NewRequestPageState extends State<NewRequestPage> {
       'title': title.text,
       'description': description.text,
       'caption': caption.text,
+      'building': building,
       'facility': facility,
       'category': category,
       'submissionKey': submissionKey,
@@ -243,7 +315,7 @@ class _NewRequestPageState extends State<NewRequestPage> {
       } on ApiRequestError catch (error) {
         if (error.statusCode == 400 && mounted) {
           submitting = false;
-          unawaited(loadCatalog());
+          unawaited(loadCatalog(refresh: true));
           await saveDraft();
         }
         rethrow;
@@ -383,7 +455,9 @@ class _NewRequestPageState extends State<NewRequestPage> {
                         onPressed:
                             submitting ||
                                 (!loadingCatalog &&
+                                    !loadingRooms &&
                                     catalogError == null &&
+                                    roomsError == null &&
                                     facilities.isNotEmpty &&
                                     categories.isNotEmpty)
                             ? submit
@@ -424,28 +498,26 @@ class _NewRequestPageState extends State<NewRequestPage> {
     const SizedBox(height: 12),
     if (loadingCatalog)
       const LinearProgressIndicator(
-        semanticsLabel: 'Loading facilities and categories',
+        semanticsLabel: 'Loading buildings and categories',
       ),
     if (catalogError != null ||
-        (!loadingCatalog && (facilities.isEmpty || categories.isEmpty)))
+        (!loadingCatalog && (buildings.isEmpty || categories.isEmpty)))
       RequestNotice(
         title: 'Request options unavailable',
-        message:
-            catalogError ??
-            'A facility and category are required before you can submit.',
+        message: catalogError ?? 'An active building and category are required before you can submit.',
         isError: catalogError != null,
         action: OutlinedButton(
-          onPressed: loadCatalog,
+          onPressed: () => loadCatalog(refresh: true),
           child: const Text('Retry'),
         ),
       ),
     const SizedBox(height: 12),
     DropdownButtonFormField<int>(
-      initialValue: facility,
+      initialValue: building,
       isExpanded: true,
-      decoration: const InputDecoration(labelText: 'Facility'),
+      decoration: const InputDecoration(labelText: 'Building'),
       items: [
-        for (final item in facilities)
+        for (final item in buildings)
           DropdownMenuItem(
             value: item['id'] as int,
             child: Text(
@@ -454,8 +526,52 @@ class _NewRequestPageState extends State<NewRequestPage> {
             ),
           ),
       ],
-      validator: (value) => value == null ? 'Select a facility' : null,
+      validator: (value) => value == null ? 'Select a building' : null,
       onChanged: editing && !loadingCatalog && catalogError == null
+          ? chooseBuilding
+          : null,
+    ),
+    const SizedBox(height: 16),
+    if (loadingRooms)
+      const LinearProgressIndicator(
+        semanticsLabel: 'Loading facilities in this building',
+      ),
+    if (roomsError case final String message)
+      RequestNotice(
+        title: 'Could not load facilities',
+        message: message,
+        isError: true,
+        action: OutlinedButton(
+          onPressed: () => loadRooms(building!, refresh: true),
+          child: const Text('Retry facilities'),
+        ),
+      )
+    else if (building != null &&
+        !loadingCatalog &&
+        !loadingRooms &&
+        facilities.isEmpty)
+      const Text(
+        'No active facilities in this building. Choose another building.',
+      ),
+    DropdownButtonFormField<int>(
+      key: ValueKey(building),
+      initialValue: facility,
+      isExpanded: true,
+      decoration: const InputDecoration(labelText: 'Facility'),
+      items: [
+        for (final item in facilities)
+          DropdownMenuItem(
+            value: item['id'] as int,
+            child: Text(roomLabel(item), overflow: TextOverflow.ellipsis),
+          ),
+      ],
+      validator: (value) => value == null ? 'Select a facility' : null,
+      onChanged:
+          editing &&
+              !loadingCatalog &&
+              !loadingRooms &&
+              roomsError == null &&
+              facilities.isNotEmpty
           ? (value) {
               facility = value;
               draftEdited();
@@ -509,6 +625,12 @@ class _NewRequestPageState extends State<NewRequestPage> {
       decoration: const InputDecoration(labelText: 'Description'),
     ),
   ];
+
+  String roomLabel(dynamic item) {
+    final name = item['name'] as String;
+    final code = item['code'] as String?;
+    return code == null || code.isEmpty ? name : '$code · $name';
+  }
 
   List<Widget> buildEvidenceFields(BuildContext context) => [
     if (reference == null || photo != null) ...[
