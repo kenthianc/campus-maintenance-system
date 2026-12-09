@@ -5,6 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}CampusCare{% endblock %}</title>
+  <link rel="icon" href="{% static 'maintenance/images/campuscare-emblem.webp' %}" type="image/webp">
   <link href="{% static 'maintenance/campuscare.css' %}" rel="stylesheet">
 </head>
 <body class="cc">
@@ -24,11 +25,18 @@
         {% endwith %}
         {% if user.is_staff %}<a class="cc-admin" href="{% url 'admin:index' %}">Site administration</a>{% endif %}
       </nav>
+      <div class="cc-logout">
+        <button class="cc-nav-action" type="button" data-modal-open="logout-modal" aria-haspopup="dialog">
+          {% include 'maintenance/action_icon.html' with name='logout' only %} Log out
+        </button>
+      </div>
     </header>
     <div class="cc-workspace">
       <div class="cc-topbar">
-        <span>Maintenance workspace</span>
-        <span class="cc-account">{{ user.get_username }}</span>
+        <div class="cc-account">
+          {% include 'maintenance/avatar.html' with person=user only %}
+          <span class="cc-account-name"><strong>{{ user.get_full_name|default:user.get_username }}</strong><small>{{ user.get_role_display }}</small></span>
+        </div>
       </div>
       <main id="main" class="cc-main" tabindex="-1">
       {% for message in messages %}
@@ -42,5 +50,17 @@
       </main>
     </div>
   </div>
+  <dialog class="cc-modal" id="logout-modal" aria-labelledby="logout-modal-title" aria-describedby="logout-modal-description">
+    <form class="cc-modal-card" method="post" action="{% url 'web-logout' %}" data-pending-text="Logging out…">
+      {% csrf_token %}
+      <h2 id="logout-modal-title">Log out of CampusCare?</h2>
+      <p id="logout-modal-description">You’ll return to the sign-in page.</p>
+      <div class="cc-modal-actions">
+        <button class="btn btn-secondary" type="button" data-modal-close autofocus>Stay signed in</button>
+        <button class="btn btn-primary" type="submit">Log out</button>
+      </div>
+    </form>
+  </dialog>
+  <script src="{% static 'maintenance/campuscare.js' %}" defer></script>
 </body>
 </html>

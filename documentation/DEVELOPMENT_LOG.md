@@ -178,3 +178,53 @@
 - Passed 13 backend tests using the temporary PostgreSQL test database.
 - Confirmed no missing or unapplied migrations.
 - Generated the OpenAPI schema with no errors and one enum naming warning.
+- Added protected administrator logout and request deletion flows with accessible in-system confirmation dialogs, loading feedback, improved profile presentation, and request-detail timeline styling. Added focused web regression coverage.
+
+## 2026-12-09 — Request retention and protected web downloads
+
+- Removed the operational hard-delete route and disabled permanent maintenance request deletion in Django Admin. The existing cancellation workflow preserves related records and provides explicit confirmation of the status change.
+- Routed attachment downloads on the request detail page through an administrator session check and disabled download caching.
+- Passed all 28 backend tests, Django's system check, and the migration dry run with no model changes.
+- Moved cancellation into the Request details card with a confirmation dialog and optional notes. All 28 backend tests passed after the change.
+
+## 2026-12-09 — Dashboard and request queue performance
+
+- The Dashboard uses one grouped count and one query for the recent requests and their facility and building details. The queue omits an unused category join and keeps its 10-row pages and two-query path for results.
+- On 73 development requests, the Dashboard went from 11 to 2 SQL queries and from 9.90 ms to 4.61 ms median render time before the index was added.
+- On 30,000 synthetic PostgreSQL requests, the optimized views measured the following median render times with and without the proposed `created_at` index. Each measurement used 12 timed renders after warm-up. Timings cover view rendering and SQL, excluding authentication middleware and browser loading.
+
+| Scenario | Existing indexes | With recent-request index |
+| --- | ---: | ---: |
+| Dashboard | 31.81 ms | 7.71 ms |
+| Request queue, first page | 43.46 ms | 7.07 ms |
+| Status filter | 5.89 ms | 6.02 ms |
+| Title substring search | 62.80 ms | 61.80 ms |
+| Queue, page 1,000 | 72.38 ms | 18.23 ms |
+
+- Checked the plans for reference, title, and facility searches. The cross-table substring search still scans matching data, and the queue keeps its existing pagination and search semantics.
+- Applied and verified the index migration on the local development database. All 30 Django tests, the system check, the migration dry run, and the applied-migration check passed.
+
+## 2026-12-09 — Administrator request workflow refinement
+
+- Preserved the queue search, status filter, and page through request details and successful assignment, status, and cancellation submissions.
+- Added form-level and inline errors, retained notes on failed submissions, and provided pending labels on update and logout buttons.
+- Refined the shared View action, detail timeline, and profile. The cancellation and logout dialogs use native keyboard and focus handling.
+- Passed all 33 Django tests, the system and migration checks, and the Tailwind build. Playwright verified the filtered queue, assignment and return link, responsive layout at 375 and 1,440 pixels, and keyboard dismissal and focus restoration for confirmation dialogs using synthetic data.
+
+## 2026-12-09 — Web release verification
+
+- Added the opt-in `config.settings_deploy` profile. Moved the Tailwind source outside the served assets after Django's fingerprinting found unresolved build-time imports. The minified stylesheet was unchanged by the move, and `collectstatic` generated 159 manifest entries.
+- Rehearsed the administrator workflow in Edge over loopback HTTPS with a temporary PostgreSQL database and a local test certificate. At 375 px and 1,440 px, login, Dashboard, request filtering, detail, protected PDF download, assignment, status updates, return navigation, and logout passed. Verified keyboard tooltip dismissal and dialog focus restoration. No page overflow, broken assets, or browser JavaScript errors appeared during these runs.
+- Verified HTTPS redirection, an HSTS header for the serving host, secure session and CSRF cookies, fingerprinted static assets, and private attachment routes. The deployment check still reports the API enum-name warning and the optional HSTS subdomain and preload settings. Hosted certificate trust, proxy behavior, and domain-wide HSTS still need verification on the eventual staging host.
+- Ran 33 Django tests, the system and migration checks, Flutter analysis, and all five Flutter widget tests successfully.
+
+The following browser measurements are medians of five direct navigations per page after one warm-up. The browser cache was disabled. Sizes include the HTML and loaded resource bodies with compression disabled on the loopback server.
+
+| Page | Body size | Load at 375 px | Load at 1,440 px |
+| --- | ---: | ---: | ---: |
+| Sign-in | 153.6 KiB | 81 ms | 91 ms |
+| Dashboard | 49.8 KiB | 119 ms | 105 ms |
+| Requests | 52.4 KiB | 105 ms | 120 ms |
+| Request detail | 41.1 KiB | 120 ms | 126 ms |
+
+The fingerprinted CampusCare stylesheet is 19,133 bytes, or 4,657 bytes when gzipped. The CampusCare JavaScript is 2,310 bytes, or 777 bytes when gzipped.

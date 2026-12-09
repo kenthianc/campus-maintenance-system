@@ -60,7 +60,7 @@
         <td role="cell"><span class="cc-cell-label" aria-hidden="true">Facility</span>{{ item.facility }}</td>
         <td role="cell"><span class="cc-cell-label" aria-hidden="true">Status</span>{% include 'maintenance/status.html' with value=item.status label=item.get_status_display only %}</td>
         <td role="cell"><span class="cc-cell-label" aria-hidden="true">Submitted</span><time datetime="{{ item.created_at|date:'c' }}">{{ item.created_at|date:'M j, Y' }}</time></td>
-        <td role="cell" class="cc-table-actions"><span class="cc-cell-label" aria-hidden="true">Actions</span><a class="btn btn-secondary cc-icon-button" href="{% url 'web-request-detail' item.pk %}" aria-label="Show request {{ item.reference_number }}" title="Show request">{% include 'maintenance/action_icon.html' with name='show' label='Show request' only %}</a><a class="btn btn-danger cc-icon-button" href="{% url 'admin:maintenance_maintenancerequest_delete' item.pk %}" aria-label="Delete request {{ item.reference_number }}" title="Delete request">{% include 'maintenance/action_icon.html' with name='delete' label='Delete request' only %}</a></td>
+        <td role="cell" class="cc-table-actions"><span class="cc-cell-label" aria-hidden="true">Actions</span>{% include 'maintenance/request_actions.html' with item=item only %}</td>
       </tr>
       {% endfor %}
     </tbody>

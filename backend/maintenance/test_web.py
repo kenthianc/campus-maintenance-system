@@ -1,9 +1,17 @@
-from django.test import TestCase
+from pathlib import PurePosixPath
+from tempfile import TemporaryDirectory
+
+from django.conf import settings
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import Client, RequestFactory, TestCase, override_settings
 from django.urls import reverse
+from django.utils.html import escape
 
 from accounts.models import User
 from facilities.models import Building, Facility, ServiceCategory
-from maintenance.models import Assignment, MaintenanceRequest, StatusHistory
+from maintenance.models import Assignment, Attachment, MaintenanceRequest, StatusHistory
+from maintenance.web import dashboard, request_list
+from notifications.models import Notification
 
 
 class AdministratorWebTests(TestCase):
@@ -40,11 +48,40 @@ class AdministratorWebTests(TestCase):
         self.assertContains(response, 'Request overview')
         self.assertContains(response, 'Submitted')
         self.assertContains(response, 'View requests')
-        self.assertContains(response, 'Show')
-        self.assertContains(response, 'Delete')
-        self.assertContains(response, 'cc-action-icon', count=2)
-        self.assertContains(response, 'aria-label="Show request')
-        self.assertContains(response, 'aria-label="Delete request')
+        self.assertContains(response, 'View request')
+        self.assertContains(response, 'cc-action-icon', count=1)
+        self.assertContains(response, 'aria-label="View request')
+        self.assertNotContains(response, 'aria-label="Delete request')
+
+    def test_dashboard_counts_all_statuses_and_renders_eight_rows_in_two_queries(self):
+        request = RequestFactory().get(reverse('web-dashboard'))
+        request.user = self.admin
+        with self.assertNumQueries(2):
+            response = dashboard(request)
+        self.assertContains(response, 'WEB - Room 101', count=1)
+
+        MaintenanceRequest.objects.bulk_create([
+            MaintenanceRequest(
+                requester=self.requester, facility=self.item.facility, category=self.item.category,
+                title=f'{label} fixture', description='Example request.', status=status,
+            )
+            for status, label in MaintenanceRequest.Status.choices
+        ])
+        with self.assertNumQueries(2):
+            response = dashboard(request)
+        self.assertContains(response, 'WEB - Room 101', count=8)
+        self.assertContains(response, '<strong>9</strong>', html=True)
+        self.assertContains(response, '<strong>2</strong>', html=True)
+
+    def test_request_queue_filters_and_renders_results_in_two_queries(self):
+        request = RequestFactory().get(reverse('web-request-list'), {
+            'status': MaintenanceRequest.Status.UNDER_REVIEW, 'q': 'room 101',
+        })
+        request.user = self.admin
+        with self.assertNumQueries(2):
+            response = request_list(request)
+        self.assertContains(response, 'Broken light')
+        self.assertContains(response, 'WEB - Room 101')
 
     def test_root_redirects_to_login_with_dashboard_destination(self):
         response = self.client.get(reverse('web-login-entry'))
@@ -84,7 +121,59 @@ class AdministratorWebTests(TestCase):
         response = self.client.get(reverse('web-request-detail', args=[self.item.pk]))
         for field_id in ('assignment-notes', 'status-notes'):
             self.assertContains(response, f'for="{field_id}"', count=1)
-            self.assertContains(response, f'id="{field_id}" name="notes"', count=1)
+            self.assertContains(response, f'id="{field_id}"', count=1)
+        for form in ('assignment_form', 'status_form'):
+            self.assertEqual(response.context[form]['notes'].html_name, 'notes')
+
+    def test_view_and_assignment_preserve_queue_search_filter_and_page(self):
+        self.item.title = 'Light & switch issue'
+        self.item.save(update_fields=['title'])
+        MaintenanceRequest.objects.bulk_create([
+            MaintenanceRequest(
+                requester=self.requester, facility=self.item.facility, category=self.item.category,
+                title=f'Light & switch problem {number}', description='Example request.', status='under_review',
+            )
+            for number in range(10)
+        ])
+        self.client.force_login(self.admin)
+        state = {'q': 'Light & switch', 'status': 'under_review', 'page': 2}
+        queue_url = reverse('web-request-list', query=state)
+        detail_url = reverse('web-request-detail', args=[self.item.pk], query=state)
+        assign_url = reverse('web-request-assign', args=[self.item.pk], query=state)
+        status_url = reverse('web-request-status', args=[self.item.pk], query=state)
+        queue = self.client.get(queue_url)
+        self.assertContains(queue, f'href="{escape(detail_url)}"')
+        detail = self.client.get(detail_url)
+        self.assertContains(detail, f'href="{escape(queue_url)}"')
+        self.assertContains(detail, f'action="{escape(assign_url)}"')
+        self.assertContains(detail, f'action="{escape(status_url)}"')
+        self.assertRedirects(self.client.post(assign_url, {'technician': self.technician.pk}), detail_url)
+        self.assertRedirects(self.client.post(status_url, {'status': 'in_progress'}), detail_url)
+
+    def test_invalid_request_updates_keep_notes_and_explain_errors(self):
+        self.client.force_login(self.admin)
+        for route, invalid_field, value, notes_id in (
+            ('web-request-assign', 'technician', self.requester.pk, 'assignment-notes'),
+            ('web-request-status', 'status', 'resolved', 'status-notes'),
+        ):
+            with self.subTest(route=route):
+                url = reverse(route, args=[self.item.pk], query={'q': 'light', 'status': 'under_review'})
+                response = self.client.post(url, {invalid_field: value, 'notes': 'Keep these notes.'})
+                self.assertContains(response, 'Keep these notes.', status_code=400)
+                self.assertContains(response, f'id="{notes_id}"', status_code=400)
+                self.assertContains(response, 'aria-invalid="true"', status_code=400)
+                self.assertContains(response, 'data-form-errors', status_code=400)
+                self.assertContains(response, '?q=light&amp;status=under_review', status_code=400)
+        self.assertFalse(self.item.status_history.exists())
+
+    def test_request_history_displays_newest_update_first(self):
+        for status, notes in [('submitted', 'Initial report'), ('under_review', 'Reviewed by operations')]:
+            StatusHistory.objects.create(request=self.item, new_status=status, changed_by=self.admin, notes=notes)
+        self.client.force_login(self.admin)
+        response = self.client.get(reverse('web-request-detail', args=[self.item.pk]))
+        self.assertContains(response, 'Reviewed by operations')
+        self.assertContains(response, 'Initial report')
+        self.assertLess(response.content.index(b'Reviewed by operations'), response.content.index(b'Initial report'))
 
     def test_assign_and_status_update(self):
         self.client.force_login(self.admin)
@@ -113,3 +202,125 @@ class AdministratorWebTests(TestCase):
         })
         self.assertEqual(response.status_code, 403)
         self.assertFalse(Assignment.objects.filter(request=self.item).exists())
+
+    def test_request_tables_only_offer_view(self):
+        self.client.force_login(self.admin)
+        detail_url = reverse('web-request-detail', args=[self.item.pk])
+        for page in ('web-dashboard', 'web-request-list'):
+            with self.subTest(page=page):
+                response = self.client.get(reverse(page))
+                self.assertContains(response, f'href="{detail_url}"')
+                self.assertContains(response, f'aria-label="View request {self.item.reference_number}"')
+                self.assertNotContains(response, 'Delete request')
+                self.assertNotContains(response, 'id="delete-modal"')
+
+    def test_permanent_request_deletion_is_unavailable_on_the_web(self):
+        superuser = User.objects.create_superuser(username='site.admin')
+        self.client.force_login(superuser)
+        delete_url = reverse('web-request-detail', args=[self.item.pk]) + 'delete/'
+        self.assertEqual(self.client.post(delete_url).status_code, 404)
+        admin_delete_url = reverse('admin:maintenance_maintenancerequest_delete', args=[self.item.pk])
+        self.assertEqual(self.client.post(admin_delete_url, {'post': 'yes'}).status_code, 403)
+        admin_list_url = reverse('admin:maintenance_maintenancerequest_changelist')
+        self.assertNotContains(self.client.get(admin_list_url), 'value="delete_selected"')
+        self.assertTrue(MaintenanceRequest.objects.filter(pk=self.item.pk).exists())
+
+    def test_cancellation_preserves_request_records(self):
+        assign_url = reverse('web-request-assign', args=[self.item.pk])
+        detail_url = reverse('web-request-detail', args=[self.item.pk])
+        status_url = reverse('web-request-status', args=[self.item.pk])
+        self.client.force_login(self.admin)
+        detail = self.client.get(detail_url)
+        self.assertContains(detail, 'data-modal-open="cancel-request-modal"')
+        self.assertContains(detail, 'id="cancel-request-modal" role="dialog"')
+        self.assertContains(detail, '<input type="hidden" name="status" value="cancelled">', html=True)
+        self.assertNotContains(detail, '<option value="cancelled">Cancelled</option>', html=True)
+        self.client.post(assign_url, {'technician': self.technician.pk})
+        assignment = Assignment.objects.get(request=self.item)
+        history = StatusHistory.objects.get(request=self.item)
+        attachment = Attachment.objects.create(
+            request=self.item, uploaded_by=self.requester, file='evidence.pdf',
+        )
+        notification = Notification.objects.create(
+            recipient=self.requester, maintenance_request=self.item,
+            notification_type=Notification.Type.ASSIGNMENT, title='Assigned', message='Technician assigned.',
+        )
+        response = self.client.post(status_url, {'status': 'cancelled', 'notes': 'Duplicate request.'}, follow=True)
+        self.assertRedirects(response, detail_url)
+        self.assertContains(response, f'Request {self.item.reference_number} cancelled.')
+        self.assertNotContains(response, 'data-modal-open="cancel-request-modal"')
+        self.item.refresh_from_db()
+        self.assertEqual(self.item.status, MaintenanceRequest.Status.CANCELLED)
+        for record in (assignment, history, attachment, notification):
+            record.refresh_from_db()
+        cancellation = StatusHistory.objects.get(request=self.item, new_status='cancelled')
+        self.assertEqual(cancellation.previous_status, MaintenanceRequest.Status.ASSIGNED)
+        self.assertEqual(cancellation.changed_by, self.admin)
+        self.assertEqual(cancellation.notes, 'Duplicate request.')
+        response = self.client.post(status_url, {'status': 'cancelled', 'notes': 'Already resolved.'})
+        self.assertContains(response, 'Select an available status and try again.', status_code=400)
+        self.assertContains(response, 'Already resolved.', status_code=400)
+        self.assertContains(response, 'data-modal-reopen', status_code=400)
+        self.assertEqual(StatusHistory.objects.filter(request=self.item, new_status='cancelled').count(), 1)
+
+    def test_cancellation_requires_administrator_csrf_and_post(self):
+        detail_url = reverse('web-request-detail', args=[self.item.pk])
+        status_url = reverse('web-request-status', args=[self.item.pk])
+        data = {'status': 'cancelled'}
+        self.assertEqual(self.client.post(status_url, data).status_code, 302)
+        for user in (self.requester, self.technician):
+            self.client.force_login(user)
+            self.assertEqual(self.client.post(status_url, data).status_code, 403)
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.admin)
+        self.assertEqual(client.get(status_url, data).status_code, 405)
+        self.assertEqual(client.post(status_url, data).status_code, 403)
+        self.item.refresh_from_db()
+        self.assertEqual(self.item.status, MaintenanceRequest.Status.UNDER_REVIEW)
+        client.get(detail_url)
+        token = client.cookies[settings.CSRF_COOKIE_NAME].value
+        response = client.post(status_url, {**data, 'csrfmiddlewaretoken': token})
+        self.assertRedirects(response, detail_url)
+        self.item.refresh_from_db()
+        self.assertEqual(self.item.status, MaintenanceRequest.Status.CANCELLED)
+
+    def test_attachment_link_and_download_require_administrator_session(self):
+        contents = b'%PDF-1.4\nExample evidence'
+        with TemporaryDirectory() as directory, override_settings(MEDIA_ROOT=directory):
+            attachment = Attachment.objects.create(
+                request=self.item, uploaded_by=self.requester, caption='Inspection evidence',
+                file=SimpleUploadedFile('evidence.pdf', contents), attachment_type=Attachment.Type.DOCUMENT,
+            )
+            url = reverse('web-request-attachment-download', args=[self.item.pk, attachment.pk])
+            self.assertRedirects(
+                self.client.get(url), f"{reverse('admin:login')}?next={url}", fetch_redirect_response=False,
+            )
+            for user in (self.requester, self.technician):
+                self.client.force_login(user)
+                self.assertEqual(self.client.get(url).status_code, 403)
+            self.client.force_login(self.admin)
+            detail = self.client.get(reverse('web-request-detail', args=[self.item.pk]))
+            self.assertContains(detail, f'href="{url}"')
+            self.assertNotContains(detail, attachment.file.url)
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(b''.join(response.streaming_content), contents)
+            filename = PurePosixPath(attachment.file.name).name
+            self.assertEqual(response['Content-Disposition'], f'attachment; filename="{filename}"')
+            self.assertIn('no-store', response['Cache-Control'])
+            self.assertEqual(self.client.post(url).status_code, 405)
+            other_request = MaintenanceRequest.objects.create(
+                requester=self.requester, facility=self.item.facility, category=self.item.category,
+                title='Other request', description='Another request.',
+            )
+            wrong_request_url = reverse('web-request-attachment-download', args=[other_request.pk, attachment.pk])
+            self.assertEqual(self.client.get(wrong_request_url).status_code, 404)
+            attachment.file.storage.delete(attachment.file.name)
+            self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_logout_requires_post_and_returns_to_login(self):
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.get(reverse('web-logout')).status_code, 405)
+        response = self.client.post(reverse('web-logout'))
+        self.assertRedirects(response, reverse('admin:login'))
+        self.assertNotIn('_auth_user_id', self.client.session)

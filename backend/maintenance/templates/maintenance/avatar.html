@@ -1,0 +1,1 @@
+<span class="cc-avatar" aria-hidden="true">{% if person.first_name or person.last_name %}{{ person.first_name|first|upper }}{{ person.last_name|first|upper }}{% else %}{{ person.get_username|first|upper }}{% endif %}</span>

@@ -6,6 +6,12 @@ All notable CampusCare project changes are recorded here.
 
 ### Changed
 
+- Added an HTTPS deployment settings profile and kept Tailwind build sources out of Django's collected static files.
+- Preserved request queue search, status filter, and page through request details and updates. Improved keyboard access, form feedback, and the administrator profile and confirmation dialogs.
+- Reduced Dashboard database queries and indexed recent-request ordering for the Dashboard and Maintenance Requests queue.
+- Removed the Delete action from the Dashboard and Maintenance Requests tables.
+- Disabled permanent maintenance request deletion in the web interface and Django Admin. Administrators can cancel eligible requests from the Request details card and retain their history.
+
 - Refined the administrator workspace with a dark navigation rail, a focused triage dashboard, and an integrated request queue toolbar.
 - Refreshed the CampusCare administrative site and Android workflows with shared colors, readable status labels, responsive layouts, and clearer form and request feedback.
 - Migrated the administrator operational interface from Bootstrap CDN styling to a pinned Tailwind CSS 4.3.5 build using the approved black, navy, gold, light gray, and white palette.
@@ -49,6 +55,7 @@ All notable CampusCare project changes are recorded here.
 
 ### Security
 
+- Protected request-detail attachment downloads with administrator session authorization and disabled response caching.
 - Added repository ignore rules for secrets, virtual environments, local databases, build output, and logs.
 
 ## 2026-11-30
@@ -58,3 +65,4 @@ All notable CampusCare project changes are recorded here.
 - Initialized the Git repository on `main`.
 - Verified Django, PostgreSQL, Flutter, Dart, and the existing Flutter widget test.
 - Repaired the standalone pgAdmin installation and restored local server registrations.
+- Added CampusCare-native delete and logout confirmation dialogs with protected POST workflows, improved administrator profile context, action-button spacing, and a responsive request-detail timeline.

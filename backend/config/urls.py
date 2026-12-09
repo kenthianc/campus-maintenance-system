@@ -42,6 +42,12 @@ urlpatterns = [
     path('requests/<int:pk>/', web.request_detail, name='web-request-detail'),
     path('requests/<int:pk>/assign/', web.assign_request, name='web-request-assign'),
     path('requests/<int:pk>/status/', web.change_status, name='web-request-status'),
+    path(
+        'requests/<int:pk>/attachments/<int:attachment_id>/download/',
+        web.download_attachment,
+        name='web-request-attachment-download',
+    ),
+    path('logout/', web.logout_view, name='web-logout'),
     path('api/auth/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('api/auth/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
     path('api/me/', CurrentUserView.as_view(), name='current_user'),

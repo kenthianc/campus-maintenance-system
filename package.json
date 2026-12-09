@@ -2,8 +2,8 @@
   "name": "campuscare-ui",
   "private": true,
   "scripts": {
-    "build:css": "tailwindcss -i ./backend/maintenance/static/src/campuscare.input.css -o ./backend/maintenance/static/maintenance/campuscare.css --minify",
-    "watch:css": "tailwindcss -i ./backend/maintenance/static/src/campuscare.input.css -o ./backend/maintenance/static/maintenance/campuscare.css --watch"
+    "build:css": "tailwindcss -i ./backend/maintenance/styles/campuscare.input.css -o ./backend/maintenance/static/maintenance/campuscare.css --minify",
+    "watch:css": "tailwindcss -i ./backend/maintenance/styles/campuscare.input.css -o ./backend/maintenance/static/maintenance/campuscare.css --watch"
   },
   "devDependencies": {
     "@tailwindcss/cli": "4.3.5",
