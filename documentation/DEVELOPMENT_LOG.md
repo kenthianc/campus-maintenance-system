@@ -228,3 +228,9 @@ The following browser measurements are medians of five direct navigations per pa
 | Request detail | 41.1 KiB | 120 ms | 126 ms |
 
 The fingerprinted CampusCare stylesheet is 19,133 bytes, or 4,657 bytes when gzipped. The CampusCare JavaScript is 2,310 bytes, or 777 bytes when gzipped.
+
+## 2026-12-09 — Mobile photo evidence and recoverable submission
+
+- Added optional camera and gallery photos with previews, captions, and app-private request drafts. The app preserves a saved request's reference when a photo cannot upload and retries that photo separately.
+- Added optional UUID retry keys to request creation and attachment upload. Regression tests verify one request, one status-history entry, and one stored photo across replays, with the uploaded photo linked on the administrator's request page.
+- Passed all 35 Django tests, Django's system and migration checks, Flutter analysis, and all 7 Flutter tests. Applied the reviewed migration to the local database and installed and launched the debug APK on the V2520 over USB.

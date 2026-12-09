@@ -28,6 +28,7 @@ Last updated on December 9, 2026.
 - Maintenance Administrator dashboard, request queue, request detail, assignment, and status forms implemented.
 - Root URL routes to administrator login and returns to the dashboard after login.
 - Flutter sign-in, secure token storage, request lists, details, and Requester submission implemented.
+- Mobile Requesters can attach camera or gallery photos, recover a draft, and retry uploading evidence to the saved request.
 - Technician status updates for assigned requests implemented in Flutter, with confirmation and success/error feedback.
 - Authenticated PNG, JPEG, and PDF uploads and downloads added with request access checks.
 - Eighteen backend tests and the Flutter widget test passed during Part 8 verification.
@@ -46,9 +47,8 @@ Last updated on December 9, 2026.
 - Implement notification delivery.
 - Add broader administrator management endpoints as the web interface is built.
 - Expand the Maintenance Administrator web interface with facility, category, and user management.
-- Add mobile attachment capture and notification display.
+- Add Technician completion evidence and mobile notification display.
 - Expand API tests for additional edge cases and administrator workflows.
-- Add mobile attachment capture and notification delivery behavior.
 - Select a hosting platform and verify the HTTPS and static asset configuration on hosted staging.
 
 ## Database state

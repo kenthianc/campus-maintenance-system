@@ -62,9 +62,13 @@ class MaintenanceRequest(models.Model):
     closed_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    submission_key = models.UUIDField(null=True, blank=True, editable=False)
 
     class Meta:
         ordering = ("-created_at",)
+        constraints = [
+            models.UniqueConstraint(fields=("requester", "submission_key"), name="unique_request_submission_key"),
+        ]
         indexes = [
             models.Index(fields=("-created_at",), name="maintenance_recent_idx"),
             models.Index(fields=("status", "-created_at")),
@@ -139,9 +143,13 @@ class Attachment(models.Model):
     attachment_type = models.CharField(max_length=20, choices=Type.choices, default=Type.PHOTO)
     caption = models.CharField(max_length=255, blank=True)
     uploaded_at = models.DateTimeField(auto_now_add=True)
+    upload_key = models.UUIDField(null=True, blank=True, editable=False)
 
     class Meta:
         ordering = ("uploaded_at",)
+        constraints = [
+            models.UniqueConstraint(fields=("request", "uploaded_by", "upload_key"), name="unique_attachment_upload_key"),
+        ]
 
     def __str__(self):
         return f"Attachment for {self.request.reference_number}"
