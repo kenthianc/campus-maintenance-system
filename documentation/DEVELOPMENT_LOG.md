@@ -210,3 +210,21 @@
 - Added form-level and inline errors, retained notes on failed submissions, and provided pending labels on update and logout buttons.
 - Refined the shared View action, detail timeline, and profile. The cancellation and logout dialogs use native keyboard and focus handling.
 - Passed all 33 Django tests, the system and migration checks, and the Tailwind build. Playwright verified the filtered queue, assignment and return link, responsive layout at 375 and 1,440 pixels, and keyboard dismissal and focus restoration for confirmation dialogs using synthetic data.
+
+## 2026-12-09 — Web release verification
+
+- Added the opt-in `config.settings_deploy` profile. Moved the Tailwind source outside the served assets after Django's fingerprinting found unresolved build-time imports. The minified stylesheet was unchanged by the move, and `collectstatic` generated 159 manifest entries.
+- Rehearsed the administrator workflow in Edge over loopback HTTPS with a temporary PostgreSQL database and a local test certificate. At 375 px and 1,440 px, login, Dashboard, request filtering, detail, protected PDF download, assignment, status updates, return navigation, and logout passed. Verified keyboard tooltip dismissal and dialog focus restoration. No page overflow, broken assets, or browser JavaScript errors appeared during these runs.
+- Verified HTTPS redirection, an HSTS header for the serving host, secure session and CSRF cookies, fingerprinted static assets, and private attachment routes. The deployment check still reports the API enum-name warning and the optional HSTS subdomain and preload settings. Hosted certificate trust, proxy behavior, and domain-wide HSTS still need verification on the eventual staging host.
+- Ran 33 Django tests, the system and migration checks, Flutter analysis, and all five Flutter widget tests successfully.
+
+The following browser measurements are medians of five direct navigations per page after one warm-up. The browser cache was disabled. Sizes include the HTML and loaded resource bodies with compression disabled on the loopback server.
+
+| Page | Body size | Load at 375 px | Load at 1,440 px |
+| --- | ---: | ---: | ---: |
+| Sign-in | 153.6 KiB | 81 ms | 91 ms |
+| Dashboard | 49.8 KiB | 119 ms | 105 ms |
+| Requests | 52.4 KiB | 105 ms | 120 ms |
+| Request detail | 41.1 KiB | 120 ms | 126 ms |
+
+The fingerprinted CampusCare stylesheet is 19,133 bytes, or 4,657 bytes when gzipped. The CampusCare JavaScript is 2,310 bytes, or 777 bytes when gzipped.

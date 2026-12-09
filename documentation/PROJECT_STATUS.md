@@ -39,6 +39,7 @@ Last updated on December 9, 2026.
 - Administrator web cancellation preserves request history, and request-detail attachments use authenticated downloads.
 - The administrator Dashboard renders in two SQL queries, and recent requests use a creation-time index for Dashboard and queue ordering.
 - The administrator request workflow preserves queue filters and pagination and retains notes when an update fails validation.
+- Added an opt-in HTTPS deployment settings profile and verified Django static asset collection.
 
 ## Pending
 
@@ -48,7 +49,7 @@ Last updated on December 9, 2026.
 - Add mobile attachment capture and notification display.
 - Expand API tests for additional edge cases and administrator workflows.
 - Add mobile attachment capture and notification delivery behavior.
-- Define deployment configuration and production security settings.
+- Select a hosting platform and verify the HTTPS and static asset configuration on hosted staging.
 
 ## Database state
 

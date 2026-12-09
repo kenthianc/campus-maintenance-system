@@ -28,6 +28,10 @@ Store the backup outside Git and restrict access to it. Include the `backend/med
 
 ## Production preparation
 
-Before deployment, set a strong environment secret, disable `DEBUG`, specify deployed hosts, serve the site over HTTPS, enable secure session and CSRF cookies, configure static and media storage, and replace local HTTP API URLs with HTTPS. The current development database and seed accounts are for local demonstration. Define real user provisioning and rotate shared demo credentials before exposing the system publicly.
+Set `DJANGO_SETTINGS_MODULE=config.settings_deploy` in the deployment process. Provide a deployment-specific `DJANGO_SECRET_KEY`, database credentials, and a comma-separated `DJANGO_ALLOWED_HOSTS`. The profile disables debug mode, redirects HTTP to HTTPS, enables secure session and CSRF cookies, and sends a one-hour HSTS header for the serving host.
 
-No hosting platform has been selected yet, so deployment commands and automated backups depend on that choice.
+Build the production stylesheet from the repository root with `npm run build:css`. In the deployment environment, run `manage.py collectstatic --noinput` and `manage.py check --deploy`. The web server serves `/static/` from `STATIC_ROOT` and can cache fingerprinted files as immutable. `DJANGO_STATIC_ROOT` and `DJANGO_MEDIA_ROOT` can override the default directories. Keep `MEDIA_ROOT` on private storage and serve evidence through the authenticated download routes.
+
+When a reverse proxy terminates TLS, enable `DJANGO_TRUST_PROXY_HTTPS=1` only after confirming that the proxy strips inbound `X-Forwarded-Proto` values, supplies the protocol itself, and is the sole route to the application. Check HTTPS, redirects, cookies, static assets, and private downloads again on the hosted staging URL. Review subdomain HSTS and browser preloading after the deployed domains are known. [Django deployment checklist](https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/) · [Django proxy HTTPS settings](https://docs.djangoproject.com/en/5.2/ref/settings/#secure-proxy-ssl-header)
+
+Use staging or production accounts and a separate database. Configure Android builds with the corresponding HTTPS API URL. Hosted staging and automated backups depend on the hosting platform, which is still to be selected.

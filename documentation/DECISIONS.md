@@ -51,3 +51,7 @@ Administrators use the existing Cancelled status for eligible requests. The tran
 ## 2026-12-09 — Index recent request ordering
 
 The Dashboard and the unfiltered request queue order requests by creation time. On 30,000 synthetic requests, PostgreSQL scanned and sorted the request rows for these pages. A descending `created_at` index let PostgreSQL read the newest rows in order and stop at the page limit. The existing status index continues to support filtering, and substring search keeps its current behavior.
+
+## 2026-12-09 — Opt-in HTTPS deployment settings
+
+Hosted deployments use `config.settings_deploy` to enable HTTPS and secure cookies, require explicit hosts, and serve fingerprinted static assets. The default configuration continues to support local development. The web server serves collected assets outside Django, and uploaded maintenance evidence stays in private storage.
