@@ -66,6 +66,7 @@ class MaintenanceRequest(models.Model):
     class Meta:
         ordering = ("-created_at",)
         indexes = [
+            models.Index(fields=("-created_at",), name="maintenance_recent_idx"),
             models.Index(fields=("status", "-created_at")),
             models.Index(fields=("priority", "-created_at")),
         ]

@@ -23,6 +23,7 @@
 - Allow only required image and document types.
 - Generate safe stored filenames.
 - Keep uploaded media outside executable static directories.
+- Keep uploaded maintenance evidence in private storage. Serve downloads through the authenticated web or API views and keep the media directory out of public web server routes.
 - Treat user-provided filenames and content types as untrusted.
 
 ## Web security

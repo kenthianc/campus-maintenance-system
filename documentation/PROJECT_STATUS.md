@@ -1,6 +1,6 @@
 # Project Status
 
-Last updated on December 8, 2026.
+Last updated on December 9, 2026.
 
 ## Completed
 
@@ -36,6 +36,9 @@ Last updated on December 8, 2026.
 - Tailwind CSS 4.3.5 build pipeline added for the Django operational interface.
 - Bootstrap CDN styling removed from the operational templates.
 - Black, navy, gold, light gray, and white design tokens applied to the web shell and Flutter theme.
+- Administrator web cancellation preserves request history, and request-detail attachments use authenticated downloads.
+- The administrator Dashboard renders in two SQL queries, and recent requests use a creation-time index for Dashboard and queue ordering.
+- The administrator request workflow preserves queue filters and pagination and retains notes when an update fails validation.
 
 ## Pending
 

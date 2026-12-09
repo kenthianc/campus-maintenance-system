@@ -1,24 +1,46 @@
+from urllib.parse import urlencode
+
 from django.contrib import messages
+from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Count, Q
-from django.http import HttpResponseForbidden
+from django.db.models import Count, Prefetch, Q
+from django.http import FileResponse, Http404, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.views.decorators.http import require_POST
-from django.core.paginator import Paginator
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_POST, require_safe
 
 from accounts.models import User
 
 from .forms import AssignmentForm, StatusForm
-from .models import Assignment, MaintenanceRequest
+from .models import Assignment, Attachment, MaintenanceRequest, StatusHistory
 from .services import STATUS_TRANSITIONS, transition_request
+
+
+ASSIGNABLE_STATUSES = {
+    MaintenanceRequest.Status.UNDER_REVIEW,
+    MaintenanceRequest.Status.ASSIGNED,
+    MaintenanceRequest.Status.ON_HOLD,
+}
+
+
+def queue_parameters(query):
+    return {key: query[key] for key in ('q', 'status', 'page') if query.get(key)}
 
 
 def login_entry(request):
     return redirect_to_login(reverse('web-dashboard'), login_url=reverse('admin:login'))
+
+
+@require_POST
+@login_required
+def logout_view(request):
+    logout(request)
+    return redirect('admin:login')
 
 
 def administrator_required(view):
@@ -32,10 +54,12 @@ def administrator_required(view):
 
 @administrator_required
 def dashboard(request):
-    counts = dict(MaintenanceRequest.objects.values_list('status').annotate(total=Count('id')))
-    recent = MaintenanceRequest.objects.select_related('requester', 'facility').order_by('-created_at')[:8]
+    counts = dict(
+        MaintenanceRequest.objects.order_by().values_list('status').annotate(total=Count('id'))
+    )
+    recent = MaintenanceRequest.objects.select_related('facility__building').order_by('-created_at')[:8]
     return render(request, 'maintenance/dashboard.html', {
-        'total': MaintenanceRequest.objects.count(),
+        'total': sum(counts.values()),
         'submitted': counts.get(MaintenanceRequest.Status.SUBMITTED, 0),
         'under_review': counts.get(MaintenanceRequest.Status.UNDER_REVIEW, 0),
         'in_progress': counts.get(MaintenanceRequest.Status.IN_PROGRESS, 0),
@@ -47,7 +71,7 @@ def dashboard(request):
 @administrator_required
 def request_list(request):
     requests = MaintenanceRequest.objects.select_related(
-        'requester', 'facility', 'facility__building', 'category'
+        'requester', 'facility__building'
     ).order_by('-created_at')
     selected_status = request.GET.get('status', '')
     search = request.GET.get('q', '').strip()
@@ -59,13 +83,17 @@ def request_list(request):
             | Q(title__icontains=search)
             | Q(facility__name__icontains=search)
         )
-    query_params = request.GET.copy()
-    query_params.pop('page', None)
     page_obj = Paginator(requests, 10).get_page(request.GET.get('page'))
+    query_params = queue_parameters(request.GET)
+    if 'page' in query_params:
+        query_params['page'] = page_obj.number
+    detail_query = urlencode(query_params)
+    query_params.pop('page', None)
     return render(request, 'maintenance/request_list.html', {
         'requests': page_obj.object_list,
         'page_obj': page_obj,
-        'query_string': query_params.urlencode(),
+        'query_string': urlencode(query_params),
+        'detail_query': detail_query,
         'statuses': MaintenanceRequest.Status.choices,
         'selected_status': selected_status,
         'search': search,
@@ -74,66 +102,115 @@ def request_list(request):
 
 @administrator_required
 def request_detail(request, pk):
+    return render_request_detail(request, pk)
+
+
+def render_request_detail(request, pk, *, assignment_form=None, status_form=None, cancellation_form=None):
     maintenance_request = get_object_or_404(
         MaintenanceRequest.objects.select_related(
             'requester', 'facility', 'facility__building', 'category'
-        ).prefetch_related('assignments__technician', 'status_history__changed_by'),
+        ).prefetch_related(
+            Prefetch(
+                'assignments', to_attr='active_assignments',
+                queryset=Assignment.objects.filter(is_active=True).select_related('technician'),
+            ),
+            Prefetch(
+                'status_history',
+                queryset=StatusHistory.objects.select_related('changed_by').order_by('-changed_at', '-pk'),
+            ),
+        ),
         pk=pk,
     )
+    allowed_statuses = STATUS_TRANSITIONS[maintenance_request.status]
+    cancelled = MaintenanceRequest.Status.CANCELLED
+    has_errors = any(form is not None for form in (assignment_form, status_form, cancellation_form))
+    if assignment_form is None:
+        assignment_form = AssignmentForm(auto_id='assignment-%s')
+    if status_form is None:
+        status_form = StatusForm(allowed=allowed_statuses - {cancelled}, auto_id='status-%s')
+    else:
+        status_form.set_allowed_statuses(allowed_statuses - {cancelled})
+    if cancellation_form is None:
+        cancellation_form = StatusForm(allowed={cancelled}, auto_id='cancellation-%s')
+    queue_state = queue_parameters(request.GET)
     return render(request, 'maintenance/request_detail.html', {
         'item': maintenance_request,
-        'assignment_form': AssignmentForm(),
-        'status_form': StatusForm(allowed=STATUS_TRANSITIONS[maintenance_request.status]),
-    })
+        'can_assign': maintenance_request.status in ASSIGNABLE_STATUSES,
+        'can_cancel': cancelled in allowed_statuses,
+        'assignment_form': assignment_form,
+        'status_form': status_form,
+        'cancellation_form': cancellation_form,
+        'back_url': reverse('web-request-list', query=queue_state),
+        'assignment_url': reverse('web-request-assign', args=[pk], query=queue_state),
+        'status_url': reverse('web-request-status', args=[pk], query=queue_state),
+    }, status=400 if has_errors else 200)
+
+
+@never_cache
+@require_safe
+@administrator_required
+def download_attachment(request, pk, attachment_id):
+    attachment = get_object_or_404(Attachment, pk=attachment_id, request_id=pk)
+    if not attachment.file:
+        raise Http404('Attachment file is unavailable.')
+    try:
+        file = attachment.file.open('rb')
+    except FileNotFoundError as error:
+        raise Http404('Attachment file is unavailable.') from error
+    return FileResponse(file, as_attachment=True)
 
 
 @require_POST
 @administrator_required
 def assign_request(request, pk):
-    maintenance_request = get_object_or_404(MaintenanceRequest, pk=pk)
-    form = AssignmentForm(request.POST)
+    form = AssignmentForm(request.POST, auto_id='assignment-%s')
     if not form.is_valid():
-        messages.error(request, 'Select an active technician and try again.')
-        return redirect('web-request-detail', pk=pk)
-    with transaction.atomic():
-        locked = MaintenanceRequest.objects.select_for_update().get(pk=pk)
-        if locked.status not in {
-            MaintenanceRequest.Status.UNDER_REVIEW,
-            MaintenanceRequest.Status.ASSIGNED,
-            MaintenanceRequest.Status.ON_HOLD,
-        }:
-            messages.error(request, 'This request cannot be assigned in its current status.')
-            return redirect('web-request-detail', pk=pk)
-        Assignment.objects.filter(request=locked, is_active=True).update(is_active=False)
-        Assignment.objects.create(
-            request=locked,
-            technician=form.cleaned_data['technician'],
-            assigned_by=request.user,
-            notes=form.cleaned_data['notes'],
-        )
-        if locked.status == MaintenanceRequest.Status.UNDER_REVIEW:
-            transition_request(locked, MaintenanceRequest.Status.ASSIGNED, request.user)
+        return render_request_detail(request, pk, assignment_form=form)
+    try:
+        with transaction.atomic():
+            locked = get_object_or_404(MaintenanceRequest.objects.select_for_update(), pk=pk)
+            if locked.status not in ASSIGNABLE_STATUSES:
+                raise ValidationError('This request cannot be assigned in its current status.')
+            Assignment.objects.filter(request=locked, is_active=True).update(is_active=False)
+            Assignment.objects.create(
+                request=locked,
+                technician=form.cleaned_data['technician'],
+                assigned_by=request.user,
+                notes=form.cleaned_data['notes'],
+            )
+            if locked.status == MaintenanceRequest.Status.UNDER_REVIEW:
+                transition_request(locked, MaintenanceRequest.Status.ASSIGNED, request.user)
+    except ValidationError as error:
+        form.add_error(None, error.messages[0])
+        return render_request_detail(request, pk, assignment_form=form)
     messages.success(request, 'Technician assigned.')
-    return redirect('web-request-detail', pk=pk)
+    return redirect(reverse('web-request-detail', args=[pk], query=queue_parameters(request.GET)))
 
 
 @require_POST
 @administrator_required
 def change_status(request, pk):
     maintenance_request = get_object_or_404(MaintenanceRequest, pk=pk)
-    form = StatusForm(request.POST, allowed=STATUS_TRANSITIONS[maintenance_request.status])
-    if not form.is_valid():
-        messages.error(request, 'Select an available status and try again.')
-        return redirect('web-request-detail', pk=pk)
-    try:
-        transition_request(
-            maintenance_request,
-            form.cleaned_data['status'],
-            request.user,
-            form.cleaned_data['notes'],
-        )
-    except ValidationError:
-        messages.error(request, 'The request status changed. Refresh and try again.')
-        return redirect('web-request-detail', pk=pk)
-    messages.success(request, 'Request status updated.')
-    return redirect('web-request-detail', pk=pk)
+    is_cancellation = request.POST.get('status') == MaintenanceRequest.Status.CANCELLED
+    form = StatusForm(
+        request.POST, allowed=STATUS_TRANSITIONS[maintenance_request.status],
+        auto_id='cancellation-%s' if is_cancellation else 'status-%s',
+    )
+    if form.is_valid():
+        try:
+            transition_request(
+                maintenance_request, form.cleaned_data['status'], request.user, form.cleaned_data['notes'],
+            )
+        except ValidationError:
+            form.add_error('status', 'The request status changed. Review the current status and try again.')
+        else:
+            if is_cancellation:
+                message = f'Request {maintenance_request.reference_number} cancelled.'
+            else:
+                message = 'Request status updated.'
+            messages.success(request, message)
+            return redirect(reverse('web-request-detail', args=[pk], query=queue_parameters(request.GET)))
+
+    if is_cancellation:
+        return render_request_detail(request, pk, cancellation_form=form)
+    return render_request_detail(request, pk, status_form=form)

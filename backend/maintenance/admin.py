@@ -35,6 +35,9 @@ class MaintenanceRequestAdmin(admin.ModelAdmin):
     readonly_fields = ("reference_number", "created_at", "updated_at")
     inlines = (AssignmentInline, AttachmentInline, StatusHistoryInline)
 
+    def has_delete_permission(self, request, obj=None):
+        return False
+
 
 @admin.register(Assignment)
 class AssignmentAdmin(admin.ModelAdmin):

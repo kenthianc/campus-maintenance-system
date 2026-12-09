@@ -1,66 +1,108 @@
 {% extends 'maintenance/base.html' %}
 {% block title %}{{ item.reference_number }} · CampusCare{% endblock %}
 {% block content %}
-<header class="cc-header">
-  <a href="{% url 'web-request-list' %}" class="cc-back">← Back to requests</a>
-  <p>{{ item.reference_number }} · <time datetime="{{ item.created_at|date:'c' }}">{{ item.created_at|date:'M j, Y g:i A' }}</time></p>
+<header class="cc-header cc-detail-heading">
+  <a href="{{ back_url }}" class="btn btn-secondary cc-back">{% include 'maintenance/action_icon.html' with name='back' only %} Back to requests</a>
+  <p>{{ item.reference_number }} · Submitted <time datetime="{{ item.created_at|date:'c' }}">{{ item.created_at|date:'M j, Y g:i A' }}</time></p>
   <h1>{{ item.title }}</h1>
-  <div class="flex flex-wrap gap-2 mt-3">
-    {% include 'maintenance/status.html' with value=item.status label=item.get_status_display only %}
-    <span class="cc-chip" data-tone="{{ item.priority }}">{{ item.get_priority_display }} priority</span>
-  </div>
+  <div class="flex flex-wrap gap-2 mt-3">{% include 'maintenance/status.html' with value=item.status label=item.get_status_display only %}<span class="cc-chip" data-tone="{{ item.priority }}">{{ item.get_priority_display }} priority</span></div>
 </header>
 <div class="cc-detail">
-  <section class="cc-panel">
-    <h2>Request details</h2>
-    <p>{{ item.description|linebreaksbr }}</p>
-    <dl class="grid gap-x-4 gap-y-2 sm:grid-cols-[minmax(7rem,1fr)_minmax(0,2fr)]">
+  <section class="cc-panel" aria-labelledby="request-details-title">
+    <h2 id="request-details-title">Request details</h2>
+    <p class="cc-description">{{ item.description|linebreaksbr }}</p>
+    <dl class="cc-meta-grid">
       <dt>Requester</dt><dd>{{ item.requester }}</dd>
-      <dt>Location</dt><dd>{{ item.facility }}</dd>
+      <dt>Location</dt><dd>{{ item.facility.building }} · {{ item.facility }}</dd>
       <dt>Category</dt><dd>{{ item.category }}</dd>
     </dl>
+    {% if item.attachments.all %}
+      <div class="cc-subsection">
+        <h3>Attachments</h3>
+        <ul class="cc-attachments">
+          {% for attachment in item.attachments.all %}
+            <li><a href="{% url 'web-request-attachment-download' item.pk attachment.pk %}">{{ attachment.caption|default:attachment.file.name }}</a><small>{{ attachment.get_attachment_type_display }} · {{ attachment.uploaded_at|date:'M j, Y' }}</small></li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+    {% if can_cancel %}
+      <div class="cc-subsection">
+        <button class="btn btn-danger" type="button" data-modal-open="cancel-request-modal" aria-haspopup="dialog">Cancel request</button>
+      </div>
+    {% endif %}
   </section>
   <div class="cc-actions">
-    <section class="cc-panel">
-      <h2>Technician assignment</h2>
-      {% for assignment in item.assignments.all %}
-        {% if assignment.is_active %}<p>Current technician <strong>{{ assignment.technician }}</strong></p>{% endif %}
-        {% empty %}<p class="text-slate-600">No technician assigned.</p>{% endfor %}
-      {% if item.status == 'under_review' or item.status == 'assigned' or item.status == 'on_hold' %}
-      <form method="post" action="{% url 'web-request-assign' item.pk %}">
-        {% csrf_token %}
-        <div class="mb-3"><label class="form-label" for="{{ assignment_form.technician.id_for_label }}">Technician</label>{{ assignment_form.technician }}</div>
-        <div class="mb-3"><label class="form-label" for="assignment-notes">Assignment notes (optional)</label><textarea id="assignment-notes" name="{{ assignment_form.notes.html_name }}" class="form-control" rows="2"></textarea></div>
-        <button class="btn btn-primary" type="submit">Assign technician</button>
-      </form>
+    <section class="cc-panel" aria-labelledby="assignment-title">
+      <h2 id="assignment-title">Technician assignment</h2>
+      {% for assignment in item.active_assignments %}
+        <div class="cc-assignee">
+          {% include 'maintenance/avatar.html' with person=assignment.technician only %}
+          <div>
+            <strong>{{ assignment.technician.get_full_name|default:assignment.technician.get_username }}</strong>
+            <small>Assigned <time datetime="{{ assignment.assigned_at|date:'c' }}">{{ assignment.assigned_at|date:'M j, Y' }}</time></small>
+          </div>
+        </div>
+      {% empty %}<p class="cc-muted">No technician assigned.</p>{% endfor %}
+      {% if can_assign or assignment_form.is_bound %}
+        <form method="post" action="{{ assignment_url }}" data-pending-text="Assigning technician…">
+          {% csrf_token %}
+          {% include 'maintenance/request_form_errors.html' with form=assignment_form only %}
+          {% include 'maintenance/request_field.html' with field=assignment_form.technician label='Technician' only %}
+          {% include 'maintenance/request_field.html' with field=assignment_form.notes label='Assignment notes (optional)' only %}
+          <button class="btn btn-primary" type="submit"{% if not can_assign %} disabled{% endif %}>{% if item.active_assignments %}Reassign technician{% else %}Assign technician{% endif %}</button>
+        </form>
       {% endif %}
     </section>
-    {% if status_form.fields.status.choices %}
-    <section class="cc-panel">
-      <h2>Update status</h2>
-      <form method="post" action="{% url 'web-request-status' item.pk %}">
-        {% csrf_token %}
-        <div class="mb-3"><label class="form-label" for="{{ status_form.status.id_for_label }}">New status</label>{{ status_form.status }}</div>
-        <div class="mb-3"><label class="form-label" for="status-notes">Status notes (optional)</label><textarea id="status-notes" name="{{ status_form.notes.html_name }}" class="form-control" rows="2"></textarea></div>
-        <button class="btn btn-primary" type="submit">Save status</button>
-      </form>
-    </section>
+    {% if status_form.fields.status.choices or status_form.is_bound %}
+      <section class="cc-panel" aria-labelledby="status-title">
+        <h2 id="status-title">Update status</h2>
+        <form method="post" action="{{ status_url }}" data-pending-text="Saving status…">
+          {% csrf_token %}
+          {% include 'maintenance/request_form_errors.html' with form=status_form only %}
+          {% include 'maintenance/request_field.html' with field=status_form.status label='New status' only %}
+          {% include 'maintenance/request_field.html' with field=status_form.notes label='Status notes (optional)' only %}
+          <button class="btn btn-primary" type="submit"{% if not status_form.fields.status.choices %} disabled{% endif %}>Save status</button>
+        </form>
+      </section>
     {% endif %}
   </div>
-  <section class="cc-panel">
-    <h2>Status history</h2>
+  <section class="cc-panel" aria-labelledby="history-title">
+    <h2 id="history-title">Status history</h2>
     {% if item.status_history.all %}
-    <ol class="cc-history">
-      {% for entry in item.status_history.all %}
-      <li>
-        {% include 'maintenance/status.html' with value=entry.new_status label=entry.get_new_status_display only %}
-        {% if entry.changed_by %}<span class="ml-1">by {{ entry.changed_by }}</span>{% endif %}
-        <time class="mt-1" datetime="{{ entry.changed_at|date:'c' }}">{{ entry.changed_at|date:'M j, Y g:i A' }}</time>
-        {% if entry.notes %}<p class="mt-2">{{ entry.notes|linebreaksbr }}</p>{% endif %}
-      </li>
-      {% endfor %}
-    </ol>
-    {% else %}<p class="text-slate-600">No status updates recorded.</p>{% endif %}
+      <ol class="cc-timeline" role="list">
+        {% for entry in item.status_history.all %}
+          <li data-tone="{{ entry.new_status }}">
+            <div class="cc-timeline-heading">
+              {% include 'maintenance/status.html' with value=entry.new_status label=entry.get_new_status_display only %}
+              <time datetime="{{ entry.changed_at|date:'c' }}">{{ entry.changed_at|date:'M j, Y g:i A' }}</time>
+            </div>
+            {% if entry.changed_by %}<p class="cc-history-actor">by {{ entry.changed_by }}</p>{% endif %}
+            {% if entry.notes %}<p class="cc-history-note">{{ entry.notes|linebreaksbr }}</p>{% endif %}
+          </li>
+        {% endfor %}
+      </ol>
+    {% else %}<p class="cc-muted">No status updates recorded.</p>{% endif %}
   </section>
 </div>
+{% if can_cancel or cancellation_form.is_bound %}
+  <dialog class="cc-modal" id="cancel-request-modal" role="dialog" aria-labelledby="cancel-request-title" aria-describedby="cancel-request-description"{% if cancellation_form.errors %} data-modal-reopen{% endif %}>
+    <form class="cc-modal-card" method="post" action="{{ status_url }}" data-pending-text="Cancelling request…">
+      {% csrf_token %}
+      <input type="hidden" name="status" value="cancelled">
+      <h2 id="cancel-request-title">Cancel maintenance request?</h2>
+      <p id="cancel-request-description"><strong>{{ item.reference_number }} · {{ item.title }}</strong><br>This ends the request and keeps its records and attachments.</p>
+      {% if cancellation_form.errors %}
+        <div class="cc-form-errors" tabindex="-1" data-form-errors autofocus>{{ cancellation_form.status.errors }}</div>
+      {% endif %}
+      <div class="cc-subsection">
+        {% include 'maintenance/request_field.html' with field=cancellation_form.notes label='Cancellation notes (optional)' only %}
+      </div>
+      <div class="cc-modal-actions">
+        <button class="btn btn-secondary" type="button" data-modal-close{% if not cancellation_form.errors %} autofocus{% endif %}>{% if can_cancel %}Keep request{% else %}Close{% endif %}</button>
+        <button class="btn btn-danger" type="submit"{% if not can_cancel %} disabled{% endif %}>Confirm cancellation</button>
+      </div>
+    </form>
+  </dialog>
+{% endif %}
 {% endblock %}

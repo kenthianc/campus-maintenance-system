@@ -1,0 +1,6 @@
+<span class="cc-action-group">
+  <a class="btn cc-icon-button cc-view-action" href="{% url 'web-request-detail' item.pk %}{% if detail_query %}?{{ detail_query }}{% endif %}" aria-label="View request {{ item.reference_number }}">
+    {% include 'maintenance/action_icon.html' with name='show' only %}
+  </a>
+  <span class="cc-action-tooltip" aria-hidden="true">View request</span>
+</span>
