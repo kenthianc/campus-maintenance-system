@@ -40,6 +40,29 @@ class CampusCareApiTests(APITestCase):
     def test_anonymous_request_is_rejected(self):
         self.assertEqual(self.client.get(reverse('request-list')).status_code, 401)
 
+    def test_summary_pages_keep_role_scope_and_leave_detail_and_legacy_list_intact(self):
+        visible = MaintenanceRequest.objects.create(
+            requester=self.requester, facility=self.facility, category=self.category,
+            title='Faulty outlet', description='The outlet has no power.',
+        )
+        StatusHistory.objects.create(request=visible, new_status=visible.status, changed_by=self.requester)
+        MaintenanceRequest.objects.create(
+            requester=self.other_requester, facility=self.facility, category=self.category,
+            title='Broken lamp', description='The lamp does not work.',
+        )
+        self.authenticate(self.requester)
+        path = reverse('request-list')
+        summary = self.client.get(path, {'summary': '1', 'status': 'submitted'})
+        self.assertEqual(summary.status_code, 200)
+        self.assertEqual(summary.data['count'], 1)
+        self.assertEqual(set(summary.data['results'][0]), {'id', 'reference_number', 'title', 'status', 'priority'})
+        self.assertEqual(summary.data['results'][0]['id'], visible.pk)
+        full_list = self.client.get(path)
+        self.assertEqual(len(full_list.data['results'][0]['status_history']), 1)
+        detail = self.client.get(reverse('request-detail', args=[visible.pk]), {'summary': '1'})
+        self.assertEqual(detail.data['description'], visible.description)
+        self.assertEqual(len(detail.data['status_history']), 1)
+
     def test_requester_creates_request_with_history_and_cannot_see_other_users(self):
         self.authenticate(self.requester)
         created = self.client.post(reverse('request-list'), {

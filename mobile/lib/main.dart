@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'campus_theme.dart';
@@ -9,6 +11,11 @@ export 'campuscare_api.dart';
 
 void main() => runApp(const CampusCareApp());
 
+Map<String, dynamic> _requestSummary(Map<String, dynamic> request) => {
+  for (final field in ['id', 'title', 'reference_number', 'status', 'priority'])
+    field: request[field],
+};
+
 class CampusCareApp extends StatefulWidget {
   const CampusCareApp({super.key, this.api});
   final CampusCareApi? api;
@@ -18,24 +25,46 @@ class CampusCareApp extends StatefulWidget {
 
 class _CampusCareAppState extends State<CampusCareApp> {
   late final api = widget.api ?? CampusCareApi();
+  final navigator = GlobalKey<NavigatorState>();
   bool loading = true;
   bool signedIn = false;
+  bool restoreFailed = false;
 
   @override
   void initState() {
     super.initState();
-    api.restore().then((value) {
-      if (mounted) {
-        setState(() {
-          signedIn = value;
-          loading = false;
-        });
-      }
+    api.onSessionExpired = () {
+      if (!mounted) return;
+      navigator.currentState?.popUntil((route) => route.isFirst);
+      setState(() => signedIn = false);
+    };
+    unawaited(restoreSession());
+  }
+
+  @override
+  void dispose() {
+    api.onSessionExpired = null;
+    super.dispose();
+  }
+
+  Future<void> restoreSession() async {
+    setState(() {
+      loading = true;
+      restoreFailed = false;
     });
+    try {
+      final restored = await api.restore();
+      if (mounted) setState(() => signedIn = restored);
+    } on Exception {
+      if (mounted) setState(() => restoreFailed = true);
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) => MaterialApp(
+    navigatorKey: navigator,
     title: 'CampusCare',
     theme: campusTheme(),
     home: loading
@@ -43,6 +72,22 @@ class _CampusCareAppState extends State<CampusCareApp> {
             body: Center(
               child: CircularProgressIndicator(
                 semanticsLabel: 'Restoring session',
+              ),
+            ),
+          )
+        : restoreFailed
+        ? Scaffold(
+            body: CampusContent(
+              child: Center(
+                child: RequestNotice(
+                  title: 'Could not open your saved session',
+                  message: 'Try again to access CampusCare.',
+                  isError: true,
+                  action: OutlinedButton(
+                    onPressed: restoreSession,
+                    child: const Text('Retry'),
+                  ),
+                ),
               ),
             ),
           )
@@ -197,49 +242,145 @@ class RequestListPage extends StatefulWidget {
 }
 
 class _RequestListPageState extends State<RequestListPage> {
+  final scroll = ScrollController();
   Map<String, dynamic>? profile;
-  List<dynamic> requests = [];
+  List<Map<String, dynamic>> requests = [];
+  String? nextPage;
   String? error;
+  String? profileError;
+  String? paginationError;
   bool loading = true;
   bool refreshing = false;
+  bool loadingProfile = false;
+  bool loadingMore = false;
+  int pageGeneration = 0;
   RequestDraftStore? draftStore;
 
   @override
   void initState() {
     super.initState();
-    reload();
+    profile = widget.api.cachedProfile;
+    scroll.addListener(onScroll);
+    unawaited(loadProfile());
+    unawaited(reload());
+  }
+
+  @override
+  void dispose() {
+    scroll.dispose();
+    super.dispose();
+  }
+
+  Future<void> loadProfile() async {
+    if (loadingProfile) return;
+    setState(() {
+      loadingProfile = true;
+      profileError = null;
+    });
+    try {
+      final user = await widget.api.getProfile();
+      if (mounted) setState(() => profile = user);
+    } on Exception catch (exception) {
+      if (mounted && profile == null) {
+        setState(() => profileError = exception.toString());
+      }
+    } finally {
+      if (mounted) setState(() => loadingProfile = false);
+    }
   }
 
   Future<void> reload() async {
-    if (!mounted || refreshing) return;
+    if (refreshing) return;
+    if (profile == null) unawaited(loadProfile());
+    final generation = ++pageGeneration;
     setState(() {
       refreshing = true;
-      loading = profile == null;
+      loadingMore = false;
       error = null;
+      paginationError = null;
     });
     try {
-      final user = await widget.api.get('/me/') as Map<String, dynamic>;
-      final page = await widget.api.getAll('/requests/');
-      if (mounted) {
-        setState(() {
-          profile = user;
-          requests = page;
-        });
-      }
-    } catch (exception) {
-      if (mounted) {
-        setState(
-          () => error = exception.toString().replaceFirst('Exception: ', ''),
-        );
+      final page = await widget.api.getRequestPage();
+      if (!mounted || generation != pageGeneration) return;
+      setState(() {
+        requests = page.items.toList();
+        nextPage = page.next;
+      });
+    } on Exception catch (exception) {
+      if (mounted && generation == pageGeneration) {
+        setState(() => error = exception.toString());
       }
     } finally {
-      if (mounted) {
+      if (mounted && generation == pageGeneration) {
         setState(() {
           loading = false;
           refreshing = false;
         });
       }
     }
+  }
+
+  void onScroll() {
+    if (scroll.position.extentAfter < 280 && paginationError == null) {
+      unawaited(loadMore());
+    }
+  }
+
+  Future<void> loadMore() async {
+    final next = nextPage;
+    if (next == null || loadingMore || refreshing) return;
+    final generation = pageGeneration;
+    setState(() {
+      loadingMore = true;
+      paginationError = null;
+    });
+    try {
+      final page = await widget.api.getRequestPage(next);
+      if (!mounted || generation != pageGeneration) return;
+      final byId = {
+        for (final item in requests) item['id']: item,
+        for (final item in page.items) item['id']: item,
+      };
+      setState(() {
+        requests = byId.values.toList();
+        nextPage = page.next;
+      });
+    } on Exception catch (exception) {
+      if (mounted && generation == pageGeneration) {
+        setState(() => paginationError = exception.toString());
+      }
+    } finally {
+      if (mounted && generation == pageGeneration) {
+        setState(() => loadingMore = false);
+      }
+    }
+  }
+
+  Future<void> newRequest() async {
+    final accountId = profile?['id'];
+    if (accountId is! int) return;
+    draftStore ??= RequestDraftStore(accountId: accountId, apiBase: apiBase);
+    final reference = await Navigator.push<String>(
+      context,
+      MaterialPageRoute<String>(
+        builder: (_) => NewRequestPage(
+          api: widget.api,
+          accountId: accountId,
+          draftStore: draftStore,
+        ),
+      ),
+    );
+    if (!mounted || reference == null) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text('Request $reference submitted.')));
+    await reload();
+  }
+
+  void updateRow(Map<String, dynamic> updated) {
+    if (!mounted) return;
+    final index = requests.indexWhere((item) => item['id'] == updated['id']);
+    if (index < 0) return;
+    setState(() => requests[index] = _requestSummary(updated));
   }
 
   @override
@@ -281,7 +422,8 @@ class _RequestListPageState extends State<RequestListPage> {
                   Expanded(
                     child: RefreshIndicator(
                       onRefresh: reload,
-                      child: ListView(
+                      child: ListView.builder(
+                        controller: scroll,
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: EdgeInsets.fromLTRB(
                           16,
@@ -289,100 +431,16 @@ class _RequestListPageState extends State<RequestListPage> {
                           16,
                           isRequester ? 96 : 24,
                         ),
-                        children: [
-                          Text(
-                            isTechnician
-                                ? 'Assigned requests'
-                                : isRequester
-                                ? 'My requests'
-                                : 'Maintenance requests',
-                            style: Theme.of(context).textTheme.headlineSmall,
-                          ),
-                          const SizedBox(height: 16),
-                          if (error != null) ...[
-                            RequestNotice(
-                              title: 'Could not load requests',
-                              message: error!,
-                              isError: true,
-                              action: OutlinedButton(
-                                onPressed: reload,
-                                child: const Text('Retry'),
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                          ],
-                          if (requests.isEmpty && error == null)
-                            RequestNotice(
-                              title: isTechnician
-                                  ? 'No assigned requests'
-                                  : 'No requests yet',
-                              message: isTechnician
-                                  ? 'Refresh to check for newly assigned work.'
-                                  : isRequester
-                                  ? 'Use New request to report a maintenance issue.'
-                                  : 'Submitted requests will appear here.',
-                            ),
-                          for (final item in requests)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 12),
-                              child: Card(
-                                child: ListTile(
-                                  contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                    vertical: 8,
-                                  ),
-                                  title: Text(
-                                    item['title'] as String,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodyLarge,
-                                  ),
-                                  subtitle: Padding(
-                                    padding: const EdgeInsets.only(top: 4),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          item['reference_number'] as String,
-                                        ),
-                                        const SizedBox(height: 8),
-                                        Wrap(
-                                          spacing: 8,
-                                          runSpacing: 8,
-                                          children: [
-                                            RequestBadge(
-                                              value: item['status'] as String,
-                                            ),
-                                            if (isTechnician &&
-                                                item['priority'] is String)
-                                              RequestBadge(
-                                                value:
-                                                    item['priority'] as String,
-                                                label:
-                                                    '${requestLabel(item['priority'] as String)} priority',
-                                              ),
-                                          ],
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  trailing: const Icon(Icons.chevron_right),
-                                  onTap: () => Navigator.push(
-                                    context,
-                                    MaterialPageRoute<void>(
-                                      builder: (_) => RequestDetailPage(
-                                        api: widget.api,
-                                        request: item as Map<String, dynamic>,
-                                        userRole:
-                                            profile?['role'] as String? ?? '',
-                                      ),
-                                    ),
-                                  ).then((_) => reload()),
-                                ),
-                              ),
-                            ),
-                        ],
+                        itemCount: requests.length + 2,
+                        itemBuilder: (context, index) {
+                          if (index == 0) {
+                            return queueHeader(isRequester, isTechnician);
+                          }
+                          if (index == requests.length + 1) {
+                            return paginationFooter();
+                          }
+                          return requestRow(requests[index - 1], isTechnician);
+                        },
                       ),
                     ),
                   ),
@@ -391,33 +449,144 @@ class _RequestListPageState extends State<RequestListPage> {
             ),
       floatingActionButton: isRequester
           ? FloatingActionButton.extended(
-              onPressed: () async {
-                final accountId = profile?['id'];
-                if (accountId is! int) return;
-                draftStore ??= RequestDraftStore(
-                  accountId: accountId,
-                  apiBase: apiBase,
-                );
-                final reference = await Navigator.push<String>(
-                  context,
-                  MaterialPageRoute<String>(
-                    builder: (_) => NewRequestPage(
-                      api: widget.api,
-                      accountId: accountId,
-                      draftStore: draftStore,
-                    ),
-                  ),
-                );
-                if (!context.mounted || reference == null) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Request $reference submitted.')),
-                );
-                await reload();
-              },
+              onPressed: newRequest,
               icon: const Icon(Icons.add),
               label: const Text('New request'),
             )
           : null,
+    );
+  }
+
+  Widget queueHeader(bool isRequester, bool isTechnician) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(
+        isTechnician
+            ? 'Assigned requests'
+            : isRequester
+            ? 'My requests'
+            : 'Maintenance requests',
+        style: Theme.of(context).textTheme.headlineSmall,
+      ),
+      const SizedBox(height: 16),
+      if (error != null) ...[
+        RequestNotice(
+          title: requests.isEmpty
+              ? 'Could not load requests'
+              : 'Could not refresh requests',
+          message: error!,
+          isError: true,
+          action: OutlinedButton(onPressed: reload, child: const Text('Retry')),
+        ),
+        const SizedBox(height: 12),
+      ],
+      if (profileError != null && error == null) ...[
+        RequestNotice(
+          title: 'Could not load your profile',
+          message: profileError!,
+          isError: true,
+          action: OutlinedButton(
+            onPressed: loadProfile,
+            child: const Text('Retry profile'),
+          ),
+        ),
+        const SizedBox(height: 12),
+      ],
+      if (requests.isEmpty && error == null && profileError == null)
+        RequestNotice(
+          title: isTechnician ? 'No assigned requests' : 'No requests yet',
+          message: isTechnician
+              ? 'Refresh to check for newly assigned work.'
+              : isRequester
+              ? 'Use New request to report a maintenance issue.'
+              : 'Submitted requests will appear here.',
+        ),
+    ],
+  );
+
+  Widget paginationFooter() {
+    if (loadingMore) {
+      return const Center(
+        child: CircularProgressIndicator(
+          semanticsLabel: 'Loading more requests',
+        ),
+      );
+    }
+    if (paginationError case final String message) {
+      return RequestNotice(
+        title: 'Could not load more requests',
+        message: message,
+        isError: true,
+        action: OutlinedButton(
+          onPressed: loadMore,
+          child: const Text('Retry next page'),
+        ),
+      );
+    }
+    if (nextPage != null) {
+      return Center(
+        child: OutlinedButton(
+          onPressed: loadMore,
+          child: const Text('Load more requests'),
+        ),
+      );
+    }
+    return const SizedBox.shrink();
+  }
+
+  Widget requestRow(Map<String, dynamic> item, bool isTechnician) {
+    final priority = item['priority'] as String?;
+    final priorityLabel = priority == null ? null : requestLabel(priority);
+    return Padding(
+      key: ValueKey(item['id']),
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Card(
+        child: ListTile(
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 8,
+          ),
+          title: Text(
+            item['title'] as String,
+            style: Theme.of(context).textTheme.bodyLarge,
+          ),
+          subtitle: Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(item['reference_number'] as String),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    RequestBadge(value: item['status'] as String),
+                    if (isTechnician && priority != null)
+                      RequestBadge(
+                        value: priority,
+                        label: '$priorityLabel priority',
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) => RequestDetailPage(
+                api: widget.api,
+                request: item,
+                userRole: profile?['role'] as String? ?? '',
+                fetchOnOpen: true,
+                onUpdated: updateRow,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -428,10 +597,14 @@ class RequestDetailPage extends StatefulWidget {
     required this.api,
     required this.request,
     required this.userRole,
+    this.fetchOnOpen = false,
+    this.onUpdated,
   });
   final CampusCareApi api;
   final Map<String, dynamic> request;
   final String userRole;
+  final bool fetchOnOpen;
+  final ValueChanged<Map<String, dynamic>>? onUpdated;
 
   @override
   State<RequestDetailPage> createState() => _RequestDetailPageState();
@@ -439,10 +612,46 @@ class RequestDetailPage extends StatefulWidget {
 
 class _RequestDetailPageState extends State<RequestDetailPage> {
   late Map<String, dynamic> request = widget.request;
+  bool loadingDetails = false;
   bool updatingStatus = false;
+  String? loadError;
   String? actionError;
 
   String get status => request['status'] as String;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.fetchOnOpen) unawaited(loadLatest());
+  }
+
+  Future<void> loadLatest() async {
+    if (loadingDetails || updatingStatus) return;
+    setState(() {
+      loadingDetails = true;
+      loadError = null;
+    });
+    try {
+      final updated = await widget.api.get(
+        '/requests/${request['id']}/',
+      ) as Map<String, dynamic>;
+      if (!mounted) return;
+      setState(() => request = updated);
+      widget.onUpdated?.call(updated);
+    } on Exception catch (exception) {
+      if (mounted) {
+        setState(() {
+          loadError = exception.toString();
+          if (exception is ApiRequestError &&
+              (exception.statusCode == 403 || exception.statusCode == 404)) {
+            request = _requestSummary(request);
+          }
+        });
+      }
+    } finally {
+      if (mounted) setState(() => loadingDetails = false);
+    }
+  }
 
   Future<void> changeStatus(String newStatus) async {
     final oldLabel = requestLabel(status);
@@ -477,6 +686,7 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
       ) as Map<String, dynamic>;
       if (!mounted) return;
       setState(() => request = updated);
+      widget.onUpdated?.call(updated);
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text('Request marked $newLabel.')));
     } catch (exception) {
@@ -490,17 +700,28 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
 
   @override
   Widget build(BuildContext context) {
+    final description = request['description'] as String?;
+    final history = request['status_history'] as List<dynamic>?;
+    final hasCurrentDetails =
+        description != null && !loadingDetails && loadError == null;
+    final canManageWork = widget.userRole == 'technician' && hasCurrentDetails;
     final canStartWork =
-        widget.userRole == 'technician' &&
-        (status == 'assigned' || status == 'on_hold');
+        canManageWork && (status == 'assigned' || status == 'on_hold');
     final canPutOnHold =
-        widget.userRole == 'technician' &&
-        (status == 'assigned' || status == 'in_progress');
-    final canResolve =
-        widget.userRole == 'technician' && status == 'in_progress';
+        canManageWork && (status == 'assigned' || status == 'in_progress');
+    final canResolve = canManageWork && status == 'in_progress';
 
     return Scaffold(
-      appBar: AppBar(title: Text(request['reference_number'] as String)),
+      appBar: AppBar(
+        title: Text(request['reference_number'] as String),
+        actions: [
+          IconButton(
+            onPressed: loadingDetails || updatingStatus ? null : loadLatest,
+            tooltip: 'Refresh request',
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
       body: CampusContent(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
@@ -528,25 +749,40 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
                 ],
               ),
               const SizedBox(height: 16),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Issue details',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        request['description'] as String,
-                        style: Theme.of(context).textTheme.bodyLarge,
-                      ),
-                    ],
+              if (loadingDetails)
+                const LinearProgressIndicator(
+                  semanticsLabel: 'Loading request details',
+                ),
+              if (loadError case final String message)
+                RequestNotice(
+                  title: 'Could not load current request details',
+                  message: message,
+                  isError: true,
+                  action: OutlinedButton(
+                    onPressed: loadLatest,
+                    child: const Text('Retry details'),
                   ),
                 ),
-              ),
+              if (description != null)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Issue details',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          description,
+                          style: Theme.of(context).textTheme.bodyLarge,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               if (canStartWork || canPutOnHold || canResolve) ...[
                 const SizedBox(height: 24),
                 Text(
@@ -598,47 +834,48 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
                     ),
                   ),
               ],
-              const SizedBox(height: 24),
-              Text(
-                'Status history',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 8),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if ((request['status_history'] as List<dynamic>).isEmpty)
-                        const Text('No status updates recorded.'),
-                      for (final entry
-                          in request['status_history'] as List<dynamic>)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              RequestBadge(
-                                value: entry['new_status'] as String,
-                              ),
-                              if (DateTime.tryParse(
-                                    entry['changed_at']?.toString() ?? '',
-                                  )
-                                  case final timestamp?)
-                                Text(
-                                  _historyTime(context, timestamp.toLocal()),
+              if (history != null) ...[
+                const SizedBox(height: 24),
+                Text(
+                  'Status history',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 8),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (history.isEmpty)
+                          const Text('No status updates recorded.'),
+                        for (final entry in history)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                RequestBadge(
+                                  value: entry['new_status'] as String,
                                 ),
-                              if ((entry['notes'] as String?)?.isNotEmpty ==
-                                  true)
-                                Text(entry['notes'] as String),
-                            ],
+                                if (DateTime.tryParse(
+                                      entry['changed_at']?.toString() ?? '',
+                                    )
+                                    case final timestamp?)
+                                  Text(
+                                    _historyTime(context, timestamp.toLocal()),
+                                  ),
+                                if ((entry['notes'] as String?)?.isNotEmpty ==
+                                    true)
+                                  Text(entry['notes'] as String),
+                              ],
+                            ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
+              ],
             ],
           ),
         ),

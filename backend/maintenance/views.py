@@ -14,7 +14,7 @@ from accounts.models import User
 from .models import Assignment, Attachment, MaintenanceRequest, StatusHistory
 from .serializers import (
     AssignmentSerializer, AttachmentSerializer, AttachmentUploadSerializer,
-    MaintenanceRequestSerializer, StatusTransitionSerializer,
+    MaintenanceRequestSerializer, MaintenanceRequestSummarySerializer, StatusTransitionSerializer,
 )
 from .services import transition_request
 
@@ -35,12 +35,25 @@ class MaintenanceRequestViewSet(ModelViewSet):
     http_method_names = ('get', 'post', 'head', 'options')
     filterset_fields = ('status', 'priority', 'category', 'facility')
 
+    def use_summary(self):
+        return getattr(self, 'action', None) == 'list' and self.request.query_params.get('summary') == '1'
+
+    def get_serializer_class(self):
+        if self.use_summary():
+            return MaintenanceRequestSummarySerializer
+        return super().get_serializer_class()
+
     def get_queryset(self):
         if getattr(self, 'swagger_fake_view', False):
             return self.queryset
-        queryset = MaintenanceRequest.objects.select_related(
-            'requester', 'facility', 'category'
-        ).prefetch_related('status_history')
+        if self.use_summary():
+            queryset = MaintenanceRequest.objects.only(
+                'id', 'reference_number', 'title', 'status', 'priority',
+            ).order_by('-created_at', '-pk')
+        else:
+            queryset = MaintenanceRequest.objects.select_related(
+                'requester', 'facility', 'category'
+            ).prefetch_related('status_history')
         user = self.request.user
         if user.role == User.Role.MAINTENANCE_ADMINISTRATOR:
             return queryset

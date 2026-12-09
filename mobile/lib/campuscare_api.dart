@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -18,6 +19,22 @@ class ApiRequestError implements Exception {
   String toString() => message;
 }
 
+class ApiConnectionError implements Exception {
+  const ApiConnectionError(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+class RequestPage {
+  const RequestPage(this.items, this.next);
+
+  final List<Map<String, dynamic>> items;
+  final String? next;
+}
+
 class CampusCareApi {
   CampusCareApi({http.Client? client, FlutterSecureStorage? storage})
     : client = client ?? http.Client(),
@@ -27,46 +44,143 @@ class CampusCareApi {
   final FlutterSecureStorage storage;
   String? access;
   String? refreshToken;
+  Map<String, dynamic>? cachedProfile;
+  void Function()? onSessionExpired;
+  int _session = 0;
+  Future<void>? _refresh;
+  Future<Map<String, dynamic>>? _profileRequest;
+  Future<void> _storageWrites = Future.value();
+  final _catalog = <String, Future<List<dynamic>>>{};
+  String get _profileKey => 'profile:$apiBase';
 
   Future<void> signIn(String username, String password) async {
-    final response = await client.post(
-      Uri.parse('$apiBase/auth/token/'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({'username': username, 'password': password}),
+    final response = await _network(
+      client.post(
+        Uri.parse('$apiBase/auth/token/'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'username': username, 'password': password}),
+      ),
     );
-    if (response.statusCode != 200) {
-      throw Exception('Invalid username or password');
+    if (response.statusCode == 401) {
+      throw const ApiRequestError(401, 'Invalid username or password');
     }
-    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    final data = _decode(response) as Map<String, dynamic>;
+    _resetSession();
     access = data['access'] as String;
     refreshToken = data['refresh'] as String;
-    await storage.write(key: 'access', value: access);
-    await storage.write(key: 'refresh', value: refreshToken);
+    await _store({
+      'access': access,
+      'refresh': refreshToken,
+      _profileKey: null,
+    });
   }
 
   Future<bool> restore() async {
-    access = await storage.read(key: 'access');
-    refreshToken = await storage.read(key: 'refresh');
-    if (access == null) return false;
+    final saved = await Future.wait([
+      storage.read(key: 'access'),
+      storage.read(key: 'refresh'),
+      storage.read(key: _profileKey),
+    ]);
+    access = saved[0];
+    refreshToken = saved[1];
+    if (access == null && refreshToken == null) return false;
     try {
-      await get('/me/');
-      return true;
-    } catch (_) {
-      await signOut();
-      return false;
+      if (saved[2] case final String profile) {
+        if (jsonDecode(profile) case {
+          'id': final int id,
+          'role': final String role,
+        }) {
+          cachedProfile = {'id': id, 'role': role};
+        }
+      }
+    } on FormatException {
+      // A malformed cached profile can be fetched again after reconnecting.
     }
+    return true;
   }
 
   Future<void> signOut() async {
+    _resetSession();
     access = null;
     refreshToken = null;
-    await storage.delete(key: 'access');
-    await storage.delete(key: 'refresh');
+    await _store({'access': null, 'refresh': null, _profileKey: null});
+  }
+
+  void _resetSession() {
+    _session++;
+    cachedProfile = null;
+    _refresh = null;
+    _profileRequest = null;
+    _catalog.clear();
+  }
+
+  Future<void> _store(Map<String, String?> values) {
+    final write = _storageWrites.then((_) async {
+      for (final entry in values.entries) {
+        final value = entry.value;
+        if (value == null) {
+          await storage.delete(key: entry.key);
+        } else {
+          await storage.write(key: entry.key, value: value);
+        }
+      }
+    });
+    _storageWrites = write.then<void>(
+      (_) {},
+      onError: (Object _, StackTrace _) {},
+    );
+    return write;
+  }
+
+  Future<Map<String, dynamic>> getProfile() {
+    final session = _session;
+    return _profileRequest ??= _fetchProfile(session).whenComplete(() {
+      if (session == _session) _profileRequest = null;
+    });
+  }
+
+  Future<Map<String, dynamic>> _fetchProfile(int session) async {
+    final profile = await get('/me/') as Map<String, dynamic>;
+    if (session == _session) {
+      cachedProfile = {'id': profile['id'], 'role': profile['role']};
+      await _store({_profileKey: jsonEncode(cachedProfile)});
+    }
+    return profile;
   }
 
   Future<dynamic> get(String path) => send('GET', path);
   Future<dynamic> post(String path, Map<String, dynamic> body) =>
       send('POST', path, body);
+
+  Future<RequestPage> getRequestPage([String? next]) async {
+    final page =
+        await get(next ?? '/requests/?summary=1') as Map<String, dynamic>;
+    return RequestPage(
+      (page['results'] as List<dynamic>).cast<Map<String, dynamic>>(),
+      _nextPath(page['next'] as String?),
+    );
+  }
+
+  String? _nextPath(String? next) {
+    if (next == null) return null;
+    final uri = Uri.parse(next);
+    final prefix = Uri.parse(apiBase).path;
+    if (!uri.path.startsWith('$prefix/')) {
+      throw const FormatException('The server returned an invalid page link.');
+    }
+    return '${uri.path.substring(prefix.length)}${uri.hasQuery ? '?${uri.query}' : ''}';
+  }
+
+  Future<List<dynamic>> getCatalog(String path, {bool refresh = false}) {
+    final cached = _catalog[path];
+    if (!refresh && cached != null) return cached;
+    final pending = getAll(path);
+    _catalog[path] = pending;
+    return pending.onError((Object error, StackTrace trace) {
+      if (identical(_catalog[path], pending)) _catalog.remove(path);
+      Error.throwWithStackTrace(error, trace);
+    });
+  }
 
   Future<List<dynamic>> getAll(String path) async {
     final items = <dynamic>[];
@@ -74,14 +188,7 @@ class CampusCareApi {
     while (next != null) {
       final page = await get(next) as Map<String, dynamic>;
       items.addAll(page['results'] as List<dynamic>);
-      final nextUrl = page['next'] as String?;
-      if (nextUrl == null) {
-        next = null;
-      } else {
-        final uri = Uri.parse(nextUrl);
-        next =
-            '${uri.path.substring('/api'.length)}${uri.hasQuery ? '?${uri.query}' : ''}';
-      }
+      next = _nextPath(page['next'] as String?);
     }
     return items;
   }
@@ -136,29 +243,60 @@ class CampusCareApi {
 
   Future<http.Response> _authorizedRequest(
     Future<http.Response> Function() send, {
-    Duration? timeout,
+    Duration timeout = const Duration(seconds: 15),
   }) async {
-    Future<http.Response> withTimeout(Future<http.Response> result) =>
-        timeout == null ? result : result.timeout(timeout);
-
-    var response = await withTimeout(send());
-    if (response.statusCode == 401 && refreshToken != null) {
-      final refreshed = await withTimeout(
-        client.post(
-          Uri.parse('$apiBase/auth/token/refresh/'),
-          headers: {'Content-Type': 'application/json'},
-          body: jsonEncode({'refresh': refreshToken}),
-        ),
-      );
-      if (refreshed.statusCode == 200) {
-        access =
-            (jsonDecode(refreshed.body) as Map<String, dynamic>)['access']
-                as String;
-        await storage.write(key: 'access', value: access);
-        response = await withTimeout(send());
-      }
+    final session = _session;
+    final sentToken = access;
+    var response = await _network(send(), timeout: timeout);
+    if (response.statusCode != 401 || session != _session) return response;
+    if (sentToken == access && refreshToken != null) {
+      await (_refresh ??= _refreshAccess(session).whenComplete(() {
+        if (session == _session) _refresh = null;
+      }));
+    }
+    if (session != _session) return response;
+    if (access != null && access != sentToken) {
+      response = await _network(send(), timeout: timeout);
+    }
+    if (response.statusCode == 401 &&
+        session == _session &&
+        (access != null || refreshToken != null)) {
+      await signOut();
+      if (_session == session + 1) onSessionExpired?.call();
     }
     return response;
+  }
+
+  Future<void> _refreshAccess(int session) async {
+    final response = await _network(
+      client.post(
+        Uri.parse('$apiBase/auth/token/refresh/'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'refresh': refreshToken}),
+      ),
+    );
+    if (session != _session || response.statusCode == 401) return;
+    final data = _decode(response) as Map<String, dynamic>;
+    access = data['access'] as String;
+    refreshToken = data['refresh'] as String? ?? refreshToken;
+    await _store({'access': access, 'refresh': refreshToken});
+  }
+
+  Future<http.Response> _network(
+    Future<http.Response> pending, {
+    Duration timeout = const Duration(seconds: 15),
+  }) async {
+    try {
+      return await pending.timeout(timeout);
+    } on TimeoutException {
+      throw const ApiConnectionError(
+        'The connection timed out. Try again when you’re connected.',
+      );
+    } on http.ClientException {
+      throw const ApiConnectionError(
+        'Could not reach CampusCare. Check your connection and try again.',
+      );
+    }
   }
 
   dynamic _decode(http.Response response) {
@@ -169,6 +307,9 @@ class CampusCareApi {
   }
 
   String _errorMessage(http.Response response) {
+    if (response.statusCode >= 500) {
+      return 'CampusCare is temporarily unavailable. Try again shortly.';
+    }
     try {
       final payload = jsonDecode(response.body);
       if (payload is Map<String, dynamic>) {

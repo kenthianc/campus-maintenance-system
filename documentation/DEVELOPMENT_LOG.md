@@ -234,3 +234,11 @@ The fingerprinted CampusCare stylesheet is 19,133 bytes, or 4,657 bytes when gzi
 - Added optional camera and gallery photos with previews, captions, and app-private request drafts. The app preserves a saved request's reference when a photo cannot upload and retries that photo separately.
 - Added optional UUID retry keys to request creation and attachment upload. Regression tests verify one request, one status-history entry, and one stored photo across replays, with the uploaded photo linked on the administrator's request page.
 - Passed all 35 Django tests, Django's system and migration checks, Flutter analysis, and all 7 Flutter tests. Applied the reviewed migration to the local database and installed and launched the debug APK on the V2520 over USB.
+
+## 2026-12-10 — Mobile request loading and reconnection
+
+- The mobile queue loads one page of summaries initially, builds rows as needed, and fetches current details when a request opens. Failed refreshes retain previously loaded rows.
+- Restoring a session uses local credentials. Temporary network or refresh errors preserve the session, and concurrent protected requests share a token refresh. Confirmed authentication expiry returns the user to sign-in.
+- The request form caches catalog results during the session and loads only the selected building's facilities. Existing drafts recover the building from their saved facility.
+- Measured the local list response at 3,790 versus 518 bytes for the demo Requester and 4,591 versus 535 bytes for the demo Technician. Each response in this comparison contained four requests.
+- Passed all 36 Django tests, Django's system and migration checks, Flutter analysis, and all 12 Flutter tests. Installed and launched the updated debug APK on the V2520 over USB.
