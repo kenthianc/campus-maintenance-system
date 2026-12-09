@@ -19,6 +19,10 @@ For the Android emulator, run Django with `python manage.py runserver 0.0.0.0:80
 
 Open the administrator interface at `http://127.0.0.1:8000/dashboard/` in your computer browser.
 
+## Run on a physical Android phone
+
+Connect the computer and phone to the same Wi-Fi, enable USB debugging, and build with the computer's Wi-Fi IPv4 address as the API base URL. Follow the [step-by-step local web and mobile setup](../documentation/DEVELOPMENT_SETUP.md#3-install-and-run-the-mobile-app-on-a-physical-android-phone) for the `ALLOWED_HOSTS` configuration, launch command, and APK installation instructions.
+
 ## Planned Requester features
 
 - Sign in and manage a basic profile
