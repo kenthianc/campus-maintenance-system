@@ -89,7 +89,14 @@ class AdministratorWebTests(TestCase):
 
     def test_campuscare_login_redirects_to_dashboard_even_with_admin_return_target(self):
         url = reverse('web-login')
-        self.assertContains(self.client.get(url), 'Sign in · CampusCare')
+        login_page = self.client.get(url)
+        self.assertContains(login_page, 'Sign in · CampusCare')
+        self.assertContains(
+            login_page,
+            '<img class="cc-login-logo" src="/static/maintenance/images/campuscare-emblem.webp" alt="CampusCare logo">',
+            html=True,
+        )
+        self.assertNotContains(login_page, '<span>CampusCare</span>')
         response = self.client.post(url, {
             'username': self.admin.username, 'password': 'Test-password-123!',
             'next': reverse('admin:index'),

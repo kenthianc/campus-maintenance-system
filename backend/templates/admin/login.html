@@ -2,14 +2,7 @@
 {% load static %}
 
 {% block title %}{% if form.errors %}Error · {% endif %}Sign in · CampusCare{% endblock %}
-{% block branding %}
-  <a class="cc-brand" href="{% url 'web-login-entry' %}">
-    <span class="cc-brand-mark" aria-hidden="true">
-      <img src="{% static 'maintenance/images/campuscare-emblem.webp' %}" alt="">
-    </span>
-    <span>CampusCare</span>
-  </a>
-{% endblock %}
+{% block branding %}{% endblock %}
 {% block extrastyle %}
   {{ block.super }}
   <link href="{% static 'maintenance/campuscare.css' %}" rel="stylesheet">
@@ -18,6 +11,7 @@
 {% block content %}
 <div id="content-main">
   <div class="cc-login-intro">
+    <img class="cc-login-logo" src="{% static 'maintenance/images/campuscare-emblem.webp' %}" alt="CampusCare logo">
     <p class="cc-login-eyebrow">CampusCare operations</p>
     <h1>Sign in to continue</h1>
     <p>Manage maintenance requests, assignments, and service updates from one workspace.</p>
