@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
@@ -52,6 +53,17 @@ class CampusCareApi {
   Future<void> _storageWrites = Future.value();
   final _catalog = <String, Future<List<dynamic>>>{};
   String get _profileKey => 'profile:$apiBase';
+
+  Future<void> registerRequester(String username, String password) async {
+    final response = await _network(
+      client.post(
+        Uri.parse('$apiBase/auth/register/'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'username': username, 'password': password}),
+      ),
+    );
+    _decode(response);
+  }
 
   Future<void> signIn(String username, String password) async {
     final response = await _network(
@@ -152,9 +164,14 @@ class CampusCareApi {
   Future<dynamic> post(String path, Map<String, dynamic> body) =>
       send('POST', path, body);
 
-  Future<RequestPage> getRequestPage([String? next]) async {
-    final page =
-        await get(next ?? '/requests/?summary=1') as Map<String, dynamic>;
+  Future<RequestPage> getRequestPage([String? next]) =>
+      _getPage(next ?? '/requests/?summary=1');
+
+  Future<RequestPage> getNotificationPage([String? next]) =>
+      _getPage(next ?? '/notifications/');
+
+  Future<RequestPage> _getPage(String path) async {
+    final page = await get(path) as Map<String, dynamic>;
     return RequestPage(
       (page['results'] as List<dynamic>).cast<Map<String, dynamic>>(),
       _nextPath(page['next'] as String?),
@@ -239,6 +256,18 @@ class CampusCareApi {
       return http.Response.fromStream(await client.send(upload));
     }, timeout: const Duration(seconds: 45));
     _decode(response);
+  }
+
+  Future<Uint8List> loadEvidencePhoto(int requestId, int attachmentId) async {
+    final response = await _authorizedRequest(
+      () => request(
+        'GET',
+        '/requests/$requestId/attachments/$attachmentId/download/',
+        null,
+      ),
+    );
+    if (response.statusCode != 200) _decode(response);
+    return response.bodyBytes;
   }
 
   Future<http.Response> _authorizedRequest(

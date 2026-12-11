@@ -5,6 +5,7 @@ The API is available under `/api/`. Protected endpoints require `Authorization: 
 | Endpoint | Method | Access |
 | --- | --- | --- |
 | `/api/auth/token/` | POST | Username and password login |
+| `/api/auth/register/` | POST | Public Requester registration with `username` and `password` |
 | `/api/auth/token/refresh/` | POST | Refresh token |
 | `/api/me/` | GET | Any authenticated user |
 | `/api/buildings/`, `/api/facilities/`, `/api/categories/` | GET | Any authenticated user |
@@ -22,8 +23,12 @@ Collection responses use page-number pagination with 20 records per page. Reques
 
 Mobile lists can request `/api/requests/?summary=1` for paginated IDs, references, titles, statuses, and priorities. Retrieve `/api/requests/{id}/` for the latest description and status history. The default list response still includes its existing detail fields.
 
+Request details and successful status updates include building and facility labels and attachment metadata. Authorized clients can open photo evidence through the attachment download endpoint. Status transitions can include optional notes.
+
 The OpenAPI document is at `/api/schema/` and interactive documentation is at `/api/docs/`.
 
-Attachment uploads use multipart form data with a `file` field and optional `caption`. Accepted formats are PNG, JPEG, and PDF up to 5 MB. Downloads require authentication and request access. Notification delivery and broader administrator management endpoints remain planned.
+Attachment uploads use multipart form data with a `file` field and optional `caption`. Accepted formats are PNG, JPEG, and PDF up to 5 MB. Downloads require authentication and request access.
+
+The assignment and status workflows create in-app notifications for the affected recipients. The inbox is recipient-scoped, and opening a linked request also requires current access to that request. Push delivery remains planned.
 
 Request creation and attachment uploads accept an optional UUID in the `Idempotency-Key` header. Keep the same key when retrying the same operation. The first successful submission returns `201 Created`, and a replay returns `200 OK` with the original resource. Request keys are scoped to the requester. Upload keys are scoped to the request and uploader.

@@ -1,6 +1,7 @@
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
+from notifications.services import notify_status_change
 
 from .models import MaintenanceRequest, StatusHistory
 
@@ -81,4 +82,5 @@ def transition_request(request, new_status, changed_by, notes=""):
         changed_by=changed_by,
         notes=notes,
     )
+    notify_status_change(locked_request, changed_by.pk)
     return locked_request

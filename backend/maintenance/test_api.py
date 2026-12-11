@@ -139,14 +139,37 @@ class CampusCareApiTests(APITestCase):
             'request': request.pk, 'technician': self.technician.pk,
         })
         self.assertEqual(assigned.status_code, 201)
+        self.assertEqual(Notification.objects.filter(
+            recipient=self.technician, maintenance_request=request, notification_type=Notification.Type.ASSIGNMENT,
+        ).count(), 1)
         request.refresh_from_db()
         self.assertEqual(request.status, MaintenanceRequest.Status.ASSIGNED)
         self.assertTrue(Assignment.objects.filter(request=request, technician=self.technician, is_active=True).exists())
         self.authenticate(self.technician)
         response = self.client.post(reverse('request-transition', args=[request.pk]), {'status': 'in_progress'})
         self.assertEqual(response.status_code, 200)
-        response = self.client.post(reverse('request-transition', args=[request.pk]), {'status': 'resolved'})
-        self.assertEqual(response.status_code, 200)
+        with TemporaryDirectory() as directory, override_settings(MEDIA_ROOT=directory):
+            evidence = SimpleUploadedFile('repair.jpg', b'\xff\xd8\xff\xe0example', content_type='image/jpeg')
+            upload = self.client.post(reverse('request-attachments', args=[request.pk]), {
+                'file': evidence, 'caption': 'After repair',
+            }, format='multipart')
+            self.assertEqual(upload.status_code, 201)
+            response = self.client.post(reverse('request-transition', args=[request.pk]), {
+                'status': 'resolved', 'notes': 'Replaced the faulty fixture.',
+            })
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.data['building_name'], 'API Building')
+            self.assertEqual(response.data['facility_name'], 'Room 101')
+            self.assertEqual(response.data['attachments'][0]['id'], upload.data['id'])
+            self.assertEqual(response.data['status_history'][-1]['notes'], 'Replaced the faulty fixture.')
+            self.assertTrue(Notification.objects.filter(
+                recipient=self.requester, maintenance_request=request, title='Request resolved',
+            ).exists())
+            self.assertFalse(Notification.objects.filter(
+                recipient=self.technician, maintenance_request=request, title='Request resolved',
+            ).exists())
+            self.authenticate(self.other_requester)
+            self.assertEqual(self.client.get(reverse('request-detail', args=[request.pk])).status_code, 404)
         self.assertIsNotNone(MaintenanceRequest.objects.get(pk=request.pk).resolved_at)
 
     def test_requester_cannot_assign_or_change_another_request(self):

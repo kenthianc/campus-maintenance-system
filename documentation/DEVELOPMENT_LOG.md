@@ -244,3 +244,21 @@ The fingerprinted CampusCare stylesheet is 19,133 bytes, or 4,657 bytes when gzi
 - Passed all 36 Django tests, Django's system and migration checks, Flutter analysis, and all 12 Flutter tests. Installed and launched the updated debug APK on the V2520 over USB.
 
 - Added the CampusCare web sign-in route and verified that successful administrator login opens the Dashboard, including when the form submits a Django Admin return URL. All 38 Django tests passed.
+
+## 2026-12-12 — Technician work orders and repair evidence
+
+- Added location labels and authenticated photo previews to work orders. The mobile timeline displays the latest update first.
+- Added optional status notes and an optional after photo on resolution. A failed photo upload keeps the request open and reuses the photo's upload key on retry.
+- Passed all 38 Django tests, the migration dry run, Flutter analysis, and all 13 Flutter tests.
+
+## 2026-12-12 — Mobile notification inbox and profile baseline
+
+- Added recipient-scoped assignment and status notifications, with a paginated inbox, read state, and links to current work orders. Passed all 38 Django tests, migration checks, Flutter analysis, and all 14 Flutter tests, including an inbox check at 180% text scaling.
+- Installed the 26.2 MB ARM64 profile APK on the V2520. Five Android Activity launches reported 1,890, 1,800, 1,710, 1,490, and 1,842 ms, for a 1,800 ms median.
+- Opened the Requester and Technician queues and their notification inboxes on the V2520. On-device TalkBack and Flutter scroll frame timing remain pending.
+- Local API first-page medians over seven warm requests were 75.2 ms for the Requester and 79.0 ms for the Technician. The inbox API medians were 74.9 ms and 63.7 ms. These API timings exclude on-device rendering.
+
+## 2026-12-12 — Public mobile Requester registration
+
+- Added account creation to mobile sign-in. Registration uses a username and password, applies Django password validation, and assigns only the Requester role.
+- Passed 40 Django tests and 15 Flutter tests, along with the migration dry run and Flutter analysis. The tests cover public access, privilege restrictions, duplicate usernames, invalid passwords, and the return to sign-in after registration.

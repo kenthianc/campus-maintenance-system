@@ -4,6 +4,36 @@ import 'package:http/http.dart' as http;
 import 'package:mobile/main.dart';
 
 void main() {
+  testWidgets(
+    'registers a requester and returns to sign-in with the username',
+    (tester) async {
+      final api = RegistrationTestApi();
+      await tester.pumpWidget(CampusCareApp(api: api));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Create a requester account'));
+      await tester.tap(find.text('Create a requester account'));
+      await tester.pumpAndSettle();
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.at(0), 'new.requester');
+      await tester.enterText(fields.at(1), 'Safe-test-password!');
+      await tester.enterText(fields.at(2), 'Does not match');
+      await tester.ensureVisible(find.text('Create account'));
+      await tester.tap(find.text('Create account'));
+      await tester.pumpAndSettle();
+      expect(find.text('Passwords must match'), findsOneWidget);
+      expect(api.registeredName, isNull);
+      await tester.enterText(fields.at(2), 'Safe-test-password!');
+      await tester.ensureVisible(find.text('Create account'));
+      await tester.tap(find.text('Create account'));
+      await tester.pumpAndSettle();
+      expect(api.registeredName, 'new.requester');
+      expect(find.text('new.requester'), findsOneWidget);
+      expect(
+        find.text('Requester account created. Sign in to continue.'),
+        findsOneWidget,
+      );
+    },
+  );
   testWidgets('CampusCare shows sign in', (tester) async {
     await tester.pumpWidget(CampusCareApp(api: TestApi()));
     await tester.pumpAndSettle();
@@ -86,9 +116,13 @@ void main() {
       find.text('Change status from In progress to Resolved?'),
       findsOneWidget,
     );
+    await tester.enterText(find.byType(TextFormField), 'Replaced the fixture.');
     await tester.tap(find.text('Confirm'));
     await tester.pumpAndSettle();
-    expect(api.lastBody, {'status': 'resolved'});
+    expect(api.lastBody, {
+      'status': 'resolved',
+      'notes': 'Replaced the fixture.',
+    });
     expect(find.text('Status: Resolved'), findsOneWidget);
   });
 
@@ -139,6 +173,15 @@ void main() {
 class TestApi extends CampusCareApi {
   @override
   Future<bool> restore() async => false;
+}
+
+class RegistrationTestApi extends TestApi {
+  String? registeredName;
+
+  @override
+  Future<void> registerRequester(String username, String password) async {
+    registeredName = username;
+  }
 }
 
 class StatusTestApi extends CampusCareApi {

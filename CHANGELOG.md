@@ -6,6 +6,9 @@ All notable CampusCare project changes are recorded here.
 
 ### Changed
 
+- Added public Requester registration from the mobile sign-in screen.
+- Mobile Requesters and Technicians can read assignment and status notifications and open the linked request.
+- Technician work orders show building, facility, and evidence. Status updates accept notes, and resolution can include an optional after photo.
 - CampusCare web sign-in opens the Maintenance Dashboard after successful authentication.
 - Moved the login emblem from the hero photo to the sign-in panel above “CampusCare operations”.
 - Mobile request lists now load page by page and open current details on demand. The app preserves saved sessions through temporary network failures and narrows facility choices by building.

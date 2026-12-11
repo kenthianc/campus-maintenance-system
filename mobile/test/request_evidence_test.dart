@@ -7,10 +7,50 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile/campuscare_api.dart';
+import 'package:mobile/main.dart' show RequestDetailPage;
 import 'package:mobile/new_request_page.dart';
 import 'package:mobile/request_draft.dart';
 
 void main() {
+  testWidgets('technician retries the same after photo before resolving', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(480, 960));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final api = RepairApi();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: RequestDetailPage(
+          api: api,
+          request: api.details,
+          userRole: 'technician',
+          imagePicker: GalleryPicker(),
+        ),
+      ),
+    );
+    expect(find.text('Building: Science Hall'), findsOneWidget);
+    await tester.tap(find.text('Mark resolved'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), 'Fixture replaced.');
+    await tester.tap(find.text('Choose photo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Confirm'));
+    await tester.pumpAndSettle();
+    expect(api.transitionBody, isNull);
+    expect(find.text('Could not update request'), findsOneWidget);
+    await tester.tap(find.text('Mark resolved'));
+    await tester.pumpAndSettle();
+    expect(find.text('Fixture replaced.'), findsOneWidget);
+    await tester.tap(find.text('Confirm'));
+    await tester.pumpAndSettle();
+    expect(api.uploadKeys, hasLength(2));
+    expect(api.uploadKeys.toSet(), hasLength(1));
+    expect(api.transitionBody, {
+      'status': 'resolved',
+      'notes': 'Fixture replaced.',
+    });
+    expect(find.text('Status: Resolved'), findsOneWidget);
+  });
   test(
     'a draft survives a fresh store and is isolated by account and backend',
     () async {
@@ -169,7 +209,44 @@ class GalleryPicker extends Fake implements ImagePicker {
     bool requestFullMetadata = true,
   }) async {
     sourceUsed = source;
-    return XFile('selected.png');
+    return XFile.fromData(Uint8List.fromList([1, 2, 3]), path: 'selected.png');
+  }
+}
+
+class RepairApi extends CampusCareApi {
+  final uploadKeys = <String>[];
+  Map<String, dynamic>? transitionBody;
+  final details = <String, dynamic>{
+    'id': 42,
+    'title': 'Broken light',
+    'reference_number': 'CC-REPAIR',
+    'description': 'A ceiling fixture flickers.',
+    'priority': 'medium',
+    'status': 'in_progress',
+    'building_name': 'Science Hall',
+    'facility_name': 'Room 101',
+    'facility_code': '101',
+    'status_history': [],
+    'attachments': [],
+  };
+
+  @override
+  Future<void> uploadRequestPhoto(
+    int requestId, {
+    required String path,
+    required String key,
+    required String caption,
+  }) async {
+    uploadKeys.add(key);
+    if (uploadKeys.length == 1) {
+      throw const ApiConnectionError('Upload interrupted');
+    }
+  }
+
+  @override
+  Future<dynamic> post(String path, Map<String, dynamic> body) async {
+    transitionBody = body;
+    return {...details, 'status': 'resolved'};
   }
 }
 

@@ -15,6 +15,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST, require_safe
 
 from accounts.models import User
+from notifications.services import notify_assignment
 
 from .forms import AssignmentForm, StatusForm, WebLoginForm
 from .models import Assignment, Attachment, MaintenanceRequest, StatusHistory
@@ -184,12 +185,13 @@ def assign_request(request, pk):
             if locked.status not in ASSIGNABLE_STATUSES:
                 raise ValidationError('This request cannot be assigned in its current status.')
             Assignment.objects.filter(request=locked, is_active=True).update(is_active=False)
-            Assignment.objects.create(
+            assignment = Assignment.objects.create(
                 request=locked,
                 technician=form.cleaned_data['technician'],
                 assigned_by=request.user,
                 notes=form.cleaned_data['notes'],
             )
+            notify_assignment(assignment)
             if locked.status == MaintenanceRequest.Status.UNDER_REVIEW:
                 transition_request(locked, MaintenanceRequest.Status.ASSIGNED, request.user)
     except ValidationError as error:

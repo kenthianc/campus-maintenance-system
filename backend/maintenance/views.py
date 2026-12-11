@@ -10,11 +10,13 @@ from rest_framework.response import Response
 from rest_framework.viewsets import ModelViewSet, ReadOnlyModelViewSet
 
 from accounts.models import User
+from notifications.services import notify_assignment
 
 from .models import Assignment, Attachment, MaintenanceRequest, StatusHistory
 from .serializers import (
     AssignmentSerializer, AttachmentSerializer, AttachmentUploadSerializer,
-    MaintenanceRequestSerializer, MaintenanceRequestSummarySerializer, StatusTransitionSerializer,
+    MaintenanceRequestDetailSerializer, MaintenanceRequestSerializer,
+    MaintenanceRequestSummarySerializer, StatusTransitionSerializer,
 )
 from .services import transition_request
 
@@ -41,6 +43,8 @@ class MaintenanceRequestViewSet(ModelViewSet):
     def get_serializer_class(self):
         if self.use_summary():
             return MaintenanceRequestSummarySerializer
+        if self.action in ('retrieve', 'transition'):
+            return MaintenanceRequestDetailSerializer
         return super().get_serializer_class()
 
     def get_queryset(self):
@@ -54,6 +58,8 @@ class MaintenanceRequestViewSet(ModelViewSet):
             queryset = MaintenanceRequest.objects.select_related(
                 'requester', 'facility', 'category'
             ).prefetch_related('status_history')
+            if self.action == 'retrieve':
+                queryset = queryset.select_related('facility__building').prefetch_related('attachments')
         user = self.request.user
         if user.role == User.Role.MAINTENANCE_ADMINISTRATOR:
             return queryset
@@ -181,6 +187,7 @@ class AssignmentViewSet(ReadOnlyModelViewSet):
                 raise serializers.ValidationError({'request': 'This request cannot be assigned in its current status.'})
             Assignment.objects.filter(request=maintenance_request, is_active=True).update(is_active=False)
             assignment = data.save(assigned_by=request.user)
+            notify_assignment(assignment)
             if maintenance_request.status == MaintenanceRequest.Status.UNDER_REVIEW:
                 transition_request(maintenance_request, MaintenanceRequest.Status.ASSIGNED, request.user)
         return Response(self.get_serializer(assignment).data, status=status.HTTP_201_CREATED)

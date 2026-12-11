@@ -20,7 +20,7 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
-from accounts.views import CurrentUserView
+from accounts.views import CurrentUserView, RequesterRegistrationView
 from facilities.views import BuildingViewSet, FacilityViewSet, ServiceCategoryViewSet
 from maintenance.views import AssignmentViewSet, MaintenanceRequestViewSet
 from maintenance import web
@@ -50,6 +50,7 @@ urlpatterns = [
     ),
     path('logout/', web.logout_view, name='web-logout'),
     path('api/auth/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
+    path('api/auth/register/', RequesterRegistrationView.as_view(), name='requester-register'),
     path('api/auth/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
     path('api/me/', CurrentUserView.as_view(), name='current_user'),
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
