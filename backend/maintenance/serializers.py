@@ -64,6 +64,18 @@ class MaintenanceRequestSerializer(serializers.ModelSerializer):
         )
 
 
+class MaintenanceRequestDetailSerializer(MaintenanceRequestSerializer):
+    building_name = serializers.CharField(source='facility.building.name', read_only=True)
+    facility_name = serializers.CharField(source='facility.name', read_only=True)
+    facility_code = serializers.CharField(source='facility.code', read_only=True)
+    attachments = AttachmentSerializer(many=True, read_only=True)
+
+    class Meta(MaintenanceRequestSerializer.Meta):
+        fields = MaintenanceRequestSerializer.Meta.fields + (
+            'building_name', 'facility_name', 'facility_code', 'attachments',
+        )
+
+
 class AssignmentSerializer(serializers.ModelSerializer):
     class Meta:
         model = Assignment

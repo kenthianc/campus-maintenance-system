@@ -1,17 +1,17 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:mobile/main.dart';
+import 'package:mobile/requester_registration.dart';
+import 'package:mobile/welcome_page.dart';
 
 void main() {
-  testWidgets('CampusCare shows sign in', (tester) async {
-    await tester.pumpWidget(CampusCareApp(api: TestApi()));
-    await tester.pumpAndSettle();
-    expect(find.text('CampusCare'), findsOneWidget);
-    expect(find.text('Sign in'), findsOneWidget);
-  });
+  setUp(() => FlutterSecureStorage.setMockInitialValues({}));
 
-  testWidgets('Compact sign in scrolls and labels required fields', (
+  testWidgets('compact registration scrolls above the keyboard', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(360, 400));
@@ -19,21 +19,191 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(textScaler: const TextScaler.linear(1.8)),
+          data: MediaQuery.of(context).copyWith(
+            textScaler: const TextScaler.linear(1.8),
+            viewInsets: const EdgeInsets.only(bottom: 140),
+          ),
           child: child!,
         ),
-        home: SignInPage(api: TestApi(), onSignIn: () {}),
+        home: RequesterRegistrationPage(api: RegistrationTestApi()),
       ),
     );
-    await tester.ensureVisible(find.text('Sign in'));
+    final submit = find.widgetWithText(FilledButton, 'Create account');
+    await tester.ensureVisible(submit);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Sign in'));
+    await tester.tap(submit);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.text('Enter your username'), findsOneWidget);
-    expect(find.text('Enter your password'), findsOneWidget);
+    expect(find.text('Enter a username'), findsOneWidget);
+    expect(find.text('Enter at least 8 characters'), findsOneWidget);
   });
+
+  testWidgets(
+    'registers a requester and returns to sign-in with the username',
+    (tester) async {
+      final api = RegistrationTestApi();
+      await tester.pumpWidget(CampusCareApp(api: api));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Create a requester account'));
+      await tester.tap(find.text('Create a requester account'));
+      await tester.pumpAndSettle();
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.at(0), 'new.requester');
+      await tester.enterText(fields.at(1), 'Safe-test-password!');
+      await tester.enterText(fields.at(2), 'Does not match');
+      await tester.tap(find.byTooltip('Show confirm password'));
+      await tester.pump();
+      expect(
+        tester
+            .widgetList<EditableText>(find.byType(EditableText))
+            .last
+            .obscureText,
+        isFalse,
+      );
+      final createAccount = find.widgetWithText(FilledButton, 'Create account');
+      await tester.ensureVisible(createAccount);
+      await tester.pumpAndSettle();
+      await tester.tap(createAccount);
+      await tester.pumpAndSettle();
+      expect(find.text('Passwords must match'), findsOneWidget);
+      expect(api.registeredName, isNull);
+      await tester.enterText(fields.at(2), 'Safe-test-password!');
+      await tester.ensureVisible(createAccount);
+      await tester.pumpAndSettle();
+      await tester.tap(createAccount);
+      await tester.pumpAndSettle();
+      expect(api.registeredName, 'new.requester');
+      expect(find.text('new.requester'), findsOneWidget);
+      expect(
+        find.text('Requester account created. Sign in to continue.'),
+        findsOneWidget,
+      );
+    },
+  );
+  testWidgets('first launch shows welcome and persists the sign-in choice', (
+    tester,
+  ) async {
+    await tester.pumpWidget(CampusCareApp(api: TestApi()));
+    await tester.pumpAndSettle();
+    expect(find.byType(WelcomePage), findsOneWidget);
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SignInPage), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpWidget(CampusCareApp(api: TestApi()));
+    await tester.pumpAndSettle();
+    expect(find.byType(WelcomePage), findsNothing);
+    expect(find.byType(SignInPage), findsOneWidget);
+  });
+
+  testWidgets('welcome respects reduced motion on a compact screen', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: MediaQuery(
+          data: MediaQueryData(
+            disableAnimations: true,
+            textScaler: TextScaler.linear(1.8),
+          ),
+          child: WelcomePage(),
+        ),
+      ),
+    );
+    final transitions = find.descendant(
+      of: find.byType(WelcomePage),
+      matching: find.byType(FadeTransition),
+    );
+    expect(transitions, findsNWidgets(4));
+    for (final transition in tester.widgetList<FadeTransition>(transitions)) {
+      expect(transition.opacity.value, 1);
+    }
+    await tester.ensureVisible(find.text('Create a requester account'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a restored session opens requests without onboarding', (
+    tester,
+  ) async {
+    await tester.pumpWidget(CampusCareApp(api: RestoredRequesterApi()));
+    await tester.pumpAndSettle();
+    expect(find.byType(RequestListPage), findsOneWidget);
+    expect(find.byType(WelcomePage), findsNothing);
+  });
+
+  testWidgets(
+    'Compact sign in scrolls above the keyboard and labels required fields',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(360, 400));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: const TextScaler.linear(1.8),
+              viewInsets: const EdgeInsets.only(bottom: 140),
+            ),
+            child: child!,
+          ),
+          home: SignInPage(api: TestApi(), onSignIn: () {}),
+        ),
+      );
+      await tester.ensureVisible(find.text('Sign in'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sign in'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Enter your username'), findsOneWidget);
+      expect(find.text('Enter your password'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'sign-in can show and hide the password and prevents resubmission',
+    (tester) async {
+      final api = PendingSignInApi();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SignInPage(api: api, onSignIn: () {}),
+        ),
+      );
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.first, 'campus.user');
+      await tester.enterText(fields.last, 'example-password');
+      final password = find.byType(EditableText).last;
+      expect(tester.widget<EditableText>(password).obscureText, isTrue);
+      await tester.tap(find.byTooltip('Show password'));
+      await tester.pump();
+      expect(tester.widget<EditableText>(password).obscureText, isFalse);
+      await tester.tap(find.byTooltip('Hide password'));
+      await tester.pump();
+      expect(tester.widget<EditableText>(password).obscureText, isTrue);
+
+      await tester.ensureVisible(find.text('Sign in'));
+      await tester.tap(find.text('Sign in'));
+      await tester.pump();
+      final pending = find.widgetWithText(FilledButton, 'Signing in…');
+      expect(tester.widget<FilledButton>(pending).onPressed, isNull);
+      await tester.tap(pending);
+      expect(api.attempts, 1);
+
+      api.response.completeError(
+        const ApiRequestError(401, 'Invalid username or password'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Invalid username or password'), findsOneWidget);
+      expect(
+        tester
+            .widget<FilledButton>(find.widgetWithText(FilledButton, 'Sign in'))
+            .onPressed,
+        isNotNull,
+      );
+    },
+  );
 
   testWidgets('Technician starts, holds, resumes, and resolves work', (
     tester,
@@ -86,9 +256,13 @@ void main() {
       find.text('Change status from In progress to Resolved?'),
       findsOneWidget,
     );
+    await tester.enterText(find.byType(TextFormField), 'Replaced the fixture.');
     await tester.tap(find.text('Confirm'));
     await tester.pumpAndSettle();
-    expect(api.lastBody, {'status': 'resolved'});
+    expect(api.lastBody, {
+      'status': 'resolved',
+      'notes': 'Replaced the fixture.',
+    });
     expect(find.text('Status: Resolved'), findsOneWidget);
   });
 
@@ -139,6 +313,38 @@ void main() {
 class TestApi extends CampusCareApi {
   @override
   Future<bool> restore() async => false;
+}
+
+class PendingSignInApi extends TestApi {
+  final response = Completer<void>();
+  int attempts = 0;
+
+  @override
+  Future<void> signIn(String username, String password) {
+    attempts++;
+    return response.future;
+  }
+}
+
+class RestoredRequesterApi extends TestApi {
+  @override
+  Future<bool> restore() async => true;
+
+  @override
+  Future<Map<String, dynamic>> getProfile() async => {'role': 'requester'};
+
+  @override
+  Future<RequestPage> getRequestPage([String? next]) async =>
+      const RequestPage([], null);
+}
+
+class RegistrationTestApi extends TestApi {
+  String? registeredName;
+
+  @override
+  Future<void> registerRequester(String username, String password) async {
+    registeredName = username;
+  }
 }
 
 class StatusTestApi extends CampusCareApi {

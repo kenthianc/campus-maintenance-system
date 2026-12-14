@@ -1,8 +1,13 @@
 # Project Status
 
-Last updated on December 10, 2026.
+Last updated on December 14, 2026.
 
 ## Completed
+
+- Added an animated first-run Android welcome screen with reduced-motion support and shortcuts to sign-in and Requester registration.
+- Redesigned Android sign-in and Requester registration with password visibility controls and shared validation and loading styles.
+- Added Requester and Technician profiles with account names, roles, and private profile photos.
+- Show mobile account photos in the Maintenance Administrator request screens and Django Admin user records.
 
 - Implemented the shared CampusCare design system across the administrative site and Flutter request workflows.
 - Django backend project and five domain applications created.
@@ -28,9 +33,12 @@ Last updated on December 10, 2026.
 - Maintenance Administrator dashboard, request queue, request detail, assignment, and status forms implemented.
 - The root URL opens CampusCare sign-in for visitors. A successful Maintenance Administrator login opens the Dashboard.
 - Flutter sign-in, secure token storage, request lists, details, and Requester submission implemented.
+- Mobile visitors can create Requester accounts from sign-in without an invitation.
 - Mobile Requesters can attach camera or gallery photos, recover a draft, and retry uploading evidence to the saved request.
 - Mobile lists load summaries page by page. Request details load on demand, temporary connection failures preserve the saved session, and the request form filters facilities by building.
 - Technician status updates for assigned requests implemented in Flutter, with confirmation and success/error feedback.
+- Technician work orders show building, facility, and photo previews. Status updates accept notes and resolution supports an optional after photo.
+- Requesters and Technicians can read and open in-app assignment and status notifications.
 - Authenticated PNG, JPEG, and PDF uploads and downloads added with request access checks.
 - Eighteen backend tests and the Flutter widget test passed during Part 8 verification.
 - Flutter static analysis completed with no issues.
@@ -48,7 +56,7 @@ Last updated on December 10, 2026.
 - Implement notification delivery.
 - Add broader administrator management endpoints as the web interface is built.
 - Expand the Maintenance Administrator web interface with facility, category, and user management.
-- Add Technician completion evidence and mobile notification display.
+- Add push notification delivery.
 - Expand API tests for additional edge cases and administrator workflows.
 - Select a hosting platform and verify the HTTPS and static asset configuration on hosted staging.
 
@@ -59,6 +67,9 @@ The configured PostgreSQL database contains the complete initial Django and Camp
 The development dataset contains 37 users, 8 buildings, 40 facilities, 10 categories, 72 requests, 54 assignments, 272 status-history records, and 126 notifications.
 
 ## Latest verified commands
+
+- The account-flow verification passed all 45 Django tests, all 22 Flutter tests, and Flutter static analysis. Django system and migration checks passed.
+- An isolated HTTP smoke test verified Requester registration, both mobile roles' sign-in and profile photo updates, and photo retrieval in new sessions.
 
 - `manage.py check` passed with zero issues.
 - `manage.py makemigrations --check --dry-run` reported no changes.

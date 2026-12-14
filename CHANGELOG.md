@@ -6,6 +6,13 @@ All notable CampusCare project changes are recorded here.
 
 ### Changed
 
+- Show Requester and Technician profile photos alongside names in the maintenance workspace and in Django Admin user records.
+
+- Redesigned Android sign-in and Requester registration with an illustrated CampusCare header, password visibility controls, and submission progress.
+
+- Added public Requester registration from the mobile sign-in screen.
+- Mobile Requesters and Technicians can read assignment and status notifications and open the linked request.
+- Technician work orders show building, facility, and evidence. Status updates accept notes, and resolution can include an optional after photo.
 - CampusCare web sign-in opens the Maintenance Dashboard after successful authentication.
 - Moved the login emblem from the hero photo to the sign-in panel above “CampusCare operations”.
 - Mobile request lists now load page by page and open current details on demand. The app preserves saved sessions through temporary network failures and narrows facility choices by building.
@@ -29,6 +36,10 @@ All notable CampusCare project changes are recorded here.
 - Replaced text-only request actions with accessible eye and trash icon buttons, including tooltips and screen-reader labels.
 
 ### Added
+
+- Added a mobile profile for Requesters and Technicians, including an account photo that they can add or replace from their gallery.
+
+- Added an animated first-run welcome screen with sign-in and Requester registration shortcuts in the Android app.
 
 - Authenticated attachment upload and download with file validation and request privacy checks.
 - Integration workflow tests and a demonstration and release checklist.

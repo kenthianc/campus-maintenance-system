@@ -1,13 +1,16 @@
+from io import BytesIO
 from pathlib import PurePosixPath
 from tempfile import TemporaryDirectory
 
+from PIL import Image
 from django.conf import settings
+from django.contrib.auth.models import Permission
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, RequestFactory, TestCase, override_settings
 from django.urls import reverse
 from django.utils.html import escape
 
-from accounts.models import User
+from accounts.models import ProfilePhoto, User
 from facilities.models import Building, Facility, ServiceCategory
 from maintenance.models import Assignment, Attachment, MaintenanceRequest, StatusHistory
 from maintenance.web import dashboard, request_list
@@ -146,6 +149,53 @@ class AdministratorWebTests(TestCase):
             self.assertContains(response, f'id="{field_id}"', count=1)
         for form in ('assignment_form', 'status_form'):
             self.assertEqual(response.context[form]['notes'].html_name, 'notes')
+
+    def test_profile_photos_appear_in_request_queue_and_detail(self):
+        photo = BytesIO()
+        Image.new('RGB', (12, 12), 'navy').save(photo, format='JPEG')
+        for user in (self.requester, self.technician):
+            ProfilePhoto.objects.create(user=user, jpeg=photo.getvalue())
+        Assignment.objects.create(
+            request=self.item, technician=self.technician, assigned_by=self.admin,
+        )
+        requester_url = reverse('admin-profile-photo', args=[self.requester.pk])
+        technician_url = reverse('admin-profile-photo', args=[self.technician.pk])
+
+        self.client.force_login(self.admin)
+        self.assertContains(self.client.get(reverse('web-request-list')), f'src="{requester_url}"')
+        detail = self.client.get(reverse('web-request-detail', args=[self.item.pk]))
+        for url in (requester_url, technician_url):
+            self.assertContains(detail, f'src="{url}"')
+            response = self.client.get(url)
+            self.assertEqual(response.content, photo.getvalue())
+            self.assertEqual(response['Content-Type'], 'image/jpeg')
+            self.assertEqual(response['Cache-Control'], 'private, no-store')
+
+        ProfilePhoto.objects.filter(user=self.technician).delete()
+        detail = self.client.get(reverse('web-request-detail', args=[self.item.pk]))
+        self.assertNotContains(detail, f'src="{technician_url}"')
+        self.assertContains(detail, '<span class="cc-avatar" aria-hidden="true">W</span>', html=True)
+        self.assertEqual(self.client.get(technician_url).status_code, 404)
+
+    def test_django_admin_photo_requires_user_permissions(self):
+        url = reverse('admin-profile-photo', args=[self.technician.pk])
+        ProfilePhoto.objects.create(user=self.technician, jpeg=b'photo for permission test')
+        self.assertEqual(self.client.get(url).status_code, 302)
+        self.client.force_login(self.requester)
+        self.assertEqual(self.client.get(url).status_code, 403)
+        staff = User.objects.create_user(username='staff.viewer', is_staff=True)
+        self.client.force_login(staff)
+        self.assertEqual(self.client.get(url).status_code, 403)
+
+        staff.user_permissions.add(Permission.objects.get(
+            content_type__app_label='accounts', codename='view_user',
+        ))
+        for page in (
+            reverse('admin:accounts_user_changelist'),
+            reverse('admin:accounts_user_change', args=[self.technician.pk]),
+        ):
+            self.assertContains(self.client.get(page), f'src="{url}"')
+        self.assertEqual(self.client.get(url).status_code, 200)
 
     def test_view_and_assignment_preserve_queue_search_filter_and_page(self):
         self.item.title = 'Light & switch issue'

@@ -14,7 +14,7 @@ class NotificationViewSet(ReadOnlyModelViewSet):
     def get_queryset(self):
         if getattr(self, 'swagger_fake_view', False):
             return self.queryset
-        return Notification.objects.filter(recipient=self.request.user)
+        return Notification.objects.filter(recipient=self.request.user).order_by('-created_at', '-pk')
 
     @action(detail=True, methods=('post',), url_path='mark-read')
     def mark_read(self, request, pk=None):

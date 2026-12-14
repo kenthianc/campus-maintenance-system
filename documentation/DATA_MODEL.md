@@ -20,6 +20,8 @@ Extends Django's `AbstractUser` and preserves Django authentication behavior.
 
 Additional fields include role, institutional ID, department, and phone number. Supported roles are Requester, Maintenance Administrator, and Technician. Superusers default to the Maintenance Administrator role.
 
+An account can have one optional `ProfilePhoto` record. It stores a normalized JPEG of up to 512 pixels on either side. Replacing the photo updates that record, and deleting the account removes it.
+
 ## Facilities
 
 ### Building

@@ -1,5 +1,31 @@
 # Development Log
 
+## 2026-12-14 - Mobile account flow verification
+
+- Verified first launch, onboarding persistence, session restoration, both role sign-in flows, and compact account forms with simulated keyboard insets.
+- Verified Requester registration and both roles' photo upload and retrieval against an isolated running backend. Confirmed the profile screen and photo control on the V2520.
+- All 45 Django and 22 Flutter tests passed. The fresh Android emulator timed out during boot, so its end-to-end keyboard and gallery checks could not run.
+
+## 2026-12-14 - Profile photos in the administrator interfaces
+
+- Displayed account photos in request screens and Django Admin with initials for accounts without photos.
+- Verified the CSS build, Django system and migration checks, and all 45 Django tests, including photo permissions.
+
+## 2026-12-14 - Requester and Technician profiles
+
+- Added mobile account profiles and private photo uploads with server-side validation and resizing.
+- Verified Django system and migration checks, all 43 Django tests, Flutter analysis, and all 21 Flutter tests. Applied the reviewed account photo migration to the development database.
+
+## 2026-12-14 - Android sign-in and registration refresh
+
+- Reused the CampusCare welcome artwork in a shared account screen layout and added password visibility controls and submission feedback.
+- Flutter static analysis reported no issues and all 18 tests passed, including compact sign-in with simulated keyboard insets and Requester registration.
+
+## 2026-12-14 - Android first-run welcome
+
+- Added a CampusCare welcome screen with a staggered entrance animation and reduced-motion support.
+- Verified with Flutter widget tests that the app remembers completion, opens Requester registration from welcome, and skips onboarding when a session is restored.
+
 ## 2026-12-08 - Accessible request actions
 
 - Replaced request-table Show and Delete text links with compact eye and trash icon buttons.
@@ -244,3 +270,21 @@ The fingerprinted CampusCare stylesheet is 19,133 bytes, or 4,657 bytes when gzi
 - Passed all 36 Django tests, Django's system and migration checks, Flutter analysis, and all 12 Flutter tests. Installed and launched the updated debug APK on the V2520 over USB.
 
 - Added the CampusCare web sign-in route and verified that successful administrator login opens the Dashboard, including when the form submits a Django Admin return URL. All 38 Django tests passed.
+
+## 2026-12-12 — Technician work orders and repair evidence
+
+- Added location labels and authenticated photo previews to work orders. The mobile timeline displays the latest update first.
+- Added optional status notes and an optional after photo on resolution. A failed photo upload keeps the request open and reuses the photo's upload key on retry.
+- Passed all 38 Django tests, the migration dry run, Flutter analysis, and all 13 Flutter tests.
+
+## 2026-12-12 — Mobile notification inbox and profile baseline
+
+- Added recipient-scoped assignment and status notifications, with a paginated inbox, read state, and links to current work orders. Passed all 38 Django tests, migration checks, Flutter analysis, and all 14 Flutter tests, including an inbox check at 180% text scaling.
+- Installed the 26.2 MB ARM64 profile APK on the V2520. Five Android Activity launches reported 1,890, 1,800, 1,710, 1,490, and 1,842 ms, for a 1,800 ms median.
+- Opened the Requester and Technician queues and their notification inboxes on the V2520. On-device TalkBack and Flutter scroll frame timing remain pending.
+- Local API first-page medians over seven warm requests were 75.2 ms for the Requester and 79.0 ms for the Technician. The inbox API medians were 74.9 ms and 63.7 ms. These API timings exclude on-device rendering.
+
+## 2026-12-12 — Public mobile Requester registration
+
+- Added account creation to mobile sign-in. Registration uses a username and password, applies Django password validation, and assigns only the Requester role.
+- Passed 40 Django tests and 15 Flutter tests, along with the migration dry run and Flutter analysis. The tests cover public access, privilege restrictions, duplicate usernames, invalid passwords, and the return to sign-in after registration.

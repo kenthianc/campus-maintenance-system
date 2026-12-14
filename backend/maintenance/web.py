@@ -15,6 +15,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST, require_safe
 
 from accounts.models import User
+from notifications.services import notify_assignment
 
 from .forms import AssignmentForm, StatusForm, WebLoginForm
 from .models import Assignment, Attachment, MaintenanceRequest, StatusHistory
@@ -83,8 +84,8 @@ def dashboard(request):
 @administrator_required
 def request_list(request):
     requests = MaintenanceRequest.objects.select_related(
-        'requester', 'facility__building'
-    ).order_by('-created_at')
+        'requester__profile_photo', 'facility__building'
+    ).defer('requester__profile_photo__jpeg').order_by('-created_at')
     selected_status = request.GET.get('status', '')
     search = request.GET.get('q', '').strip()
     if selected_status in MaintenanceRequest.Status.values:
@@ -120,11 +121,15 @@ def request_detail(request, pk):
 def render_request_detail(request, pk, *, assignment_form=None, status_form=None, cancellation_form=None):
     maintenance_request = get_object_or_404(
         MaintenanceRequest.objects.select_related(
-            'requester', 'facility', 'facility__building', 'category'
+            'requester__profile_photo', 'facility', 'facility__building', 'category'
+        ).defer(
+            'requester__profile_photo__jpeg'
         ).prefetch_related(
             Prefetch(
                 'assignments', to_attr='active_assignments',
-                queryset=Assignment.objects.filter(is_active=True).select_related('technician'),
+                queryset=Assignment.objects.filter(is_active=True).select_related(
+                    'technician__profile_photo'
+                ).defer('technician__profile_photo__jpeg'),
             ),
             Prefetch(
                 'status_history',
@@ -184,12 +189,13 @@ def assign_request(request, pk):
             if locked.status not in ASSIGNABLE_STATUSES:
                 raise ValidationError('This request cannot be assigned in its current status.')
             Assignment.objects.filter(request=locked, is_active=True).update(is_active=False)
-            Assignment.objects.create(
+            assignment = Assignment.objects.create(
                 request=locked,
                 technician=form.cleaned_data['technician'],
                 assigned_by=request.user,
                 notes=form.cleaned_data['notes'],
             )
+            notify_assignment(assignment)
             if locked.status == MaintenanceRequest.Status.UNDER_REVIEW:
                 transition_request(locked, MaintenanceRequest.Status.ASSIGNED, request.user)
     except ValidationError as error:

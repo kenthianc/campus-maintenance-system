@@ -1,11 +1,19 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:uuid/uuid.dart';
 
+import 'account_form.dart';
 import 'campus_theme.dart';
 import 'campuscare_api.dart';
 import 'new_request_page.dart';
+import 'notification_inbox.dart';
+import 'profile_page.dart';
+import 'requester_registration.dart';
 import 'request_draft.dart';
+import 'welcome_page.dart';
 
 export 'campuscare_api.dart';
 
@@ -24,11 +32,16 @@ class CampusCareApp extends StatefulWidget {
 }
 
 class _CampusCareAppState extends State<CampusCareApp> {
+  static const welcomeKey = 'welcome_completed';
   late final api = widget.api ?? CampusCareApi();
   final navigator = GlobalKey<NavigatorState>();
+  final messenger = GlobalKey<ScaffoldMessengerState>();
   bool loading = true;
   bool signedIn = false;
   bool restoreFailed = false;
+  bool showWelcome = false;
+  bool leavingWelcome = false;
+  String? registeredUsername;
 
   @override
   void initState() {
@@ -54,7 +67,13 @@ class _CampusCareAppState extends State<CampusCareApp> {
     });
     try {
       final restored = await api.restore();
-      if (mounted) setState(() => signedIn = restored);
+      final needsWelcome =
+          !restored && await api.storage.read(key: welcomeKey) != 'true';
+      if (!mounted) return;
+      setState(() {
+        signedIn = restored;
+        showWelcome = needsWelcome;
+      });
     } on Exception {
       if (mounted) setState(() => restoreFailed = true);
     } finally {
@@ -62,9 +81,42 @@ class _CampusCareAppState extends State<CampusCareApp> {
     }
   }
 
+  Future<void> continueFromWelcome({required bool register}) async {
+    if (leavingWelcome) return;
+    setState(() => leavingWelcome = true);
+    try {
+      final name = register
+          ? await openRequesterRegistration(navigator.currentState!, api)
+          : registeredUsername;
+      if (!mounted || (register && name == null)) return;
+      registeredUsername = name;
+      await api.storage.write(key: welcomeKey, value: 'true');
+      if (!mounted) return;
+      setState(() => showWelcome = false);
+      if (name != null) {
+        messenger.currentState?.showSnackBar(
+          const SnackBar(
+            content: Text('Requester account created. Sign in to continue.'),
+          ),
+        );
+      }
+    } on Exception {
+      if (mounted) {
+        messenger.currentState?.showSnackBar(
+          const SnackBar(
+            content: Text('Could not save your progress. Try again.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => leavingWelcome = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => MaterialApp(
     navigatorKey: navigator,
+    scaffoldMessengerKey: messenger,
     title: 'CampusCare',
     theme: campusTheme(),
     home: loading
@@ -96,21 +148,61 @@ class _CampusCareAppState extends State<CampusCareApp> {
             api: api,
             onSignOut: () => setState(() => signedIn = false),
           )
-        : SignInPage(api: api, onSignIn: () => setState(() => signedIn = true)),
+        : showWelcome
+        ? WelcomePage(
+            onSignIn: leavingWelcome
+                ? null
+                : () => continueFromWelcome(register: false),
+            onRegister: leavingWelcome
+                ? null
+                : () => continueFromWelcome(register: true),
+          )
+        : SignInPage(
+            api: api,
+            initialUsername: registeredUsername,
+            onSignIn: () => setState(() {
+              signedIn = true;
+              registeredUsername = null;
+            }),
+          ),
   );
 }
 
 class SignInPage extends StatefulWidget {
-  const SignInPage({super.key, required this.api, required this.onSignIn});
+  const SignInPage({
+    super.key,
+    required this.api,
+    required this.onSignIn,
+    this.initialUsername,
+  });
   final CampusCareApi api;
   final VoidCallback onSignIn;
+  final String? initialUsername;
   @override
   State<SignInPage> createState() => _SignInPageState();
 }
 
 class _SignInPageState extends State<SignInPage> {
+  Future<void> openRegistration() async {
+    final registered = await openRequesterRegistration(
+      Navigator.of(context),
+      widget.api,
+    );
+    if (!mounted || registered == null) return;
+    setState(() {
+      username.text = registered;
+      password.clear();
+      error = null;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Requester account created. Sign in to continue.'),
+      ),
+    );
+  }
+
   final formKey = GlobalKey<FormState>();
-  final username = TextEditingController();
+  late final username = TextEditingController(text: widget.initialUsername);
   final password = TextEditingController();
   String? error;
   bool busy = false;
@@ -130,7 +222,7 @@ class _SignInPageState extends State<SignInPage> {
     });
     try {
       await widget.api.signIn(username.text.trim(), password.text);
-      widget.onSignIn();
+      if (mounted) widget.onSignIn();
     } catch (exception) {
       if (mounted) {
         setState(
@@ -143,84 +235,57 @@ class _SignInPageState extends State<SignInPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: CampusContent(
-      maxWidth: 480,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
+  Widget build(BuildContext context) => AccountFormLayout(
+    title: 'Welcome back',
+    description: 'Sign in to manage campus maintenance requests.',
+    child: AutofillGroup(
+      child: Form(
+        key: formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Icon(
-              Icons.home_repair_service_outlined,
-              size: 36,
-              color: Theme.of(context).colorScheme.primary,
+            TextFormField(
+              controller: username,
+              readOnly: busy,
+              autocorrect: false,
+              textInputAction: TextInputAction.next,
+              autofillHints: const [AutofillHints.username],
+              decoration: const InputDecoration(
+                labelText: 'Username',
+                prefixIcon: Icon(Icons.person_outline),
+              ),
+              validator: (value) =>
+                  value!.trim().isEmpty ? 'Enter your username' : null,
             ),
             const SizedBox(height: 16),
-            Text(
-              'CampusCare',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.headlineSmall,
+            AccountPasswordField(
+              controller: password,
+              readOnly: busy,
+              textInputAction: TextInputAction.done,
+              autofillHints: const [AutofillHints.password],
+              onFieldSubmitted: (_) => submit(),
+              validator: (value) =>
+                  value!.isEmpty ? 'Enter your password' : null,
+            ),
+            if (error case final message?) ...[
+              const SizedBox(height: 16),
+              RequestNotice(
+                title: 'Could not sign in',
+                message: message,
+                isError: true,
+              ),
+            ],
+            const SizedBox(height: 24),
+            AccountSubmitButton(
+              label: 'Sign in',
+              pendingLabel: 'Signing in…',
+              busy: busy,
+              onPressed: submit,
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Sign in with your campus account to manage maintenance requests.',
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 24),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: AutofillGroup(
-                  child: Form(
-                    key: formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        TextFormField(
-                          controller: username,
-                          readOnly: busy,
-                          textInputAction: TextInputAction.next,
-                          autofillHints: const [AutofillHints.username],
-                          decoration: const InputDecoration(
-                            labelText: 'Username',
-                          ),
-                          validator: (value) => value!.trim().isEmpty
-                              ? 'Enter your username'
-                              : null,
-                        ),
-                        const SizedBox(height: 16),
-                        TextFormField(
-                          controller: password,
-                          readOnly: busy,
-                          obscureText: true,
-                          textInputAction: TextInputAction.done,
-                          autofillHints: const [AutofillHints.password],
-                          onFieldSubmitted: (_) => submit(),
-                          decoration: const InputDecoration(
-                            labelText: 'Password',
-                          ),
-                          validator: (value) =>
-                              value!.isEmpty ? 'Enter your password' : null,
-                        ),
-                        if (error != null) ...[
-                          const SizedBox(height: 16),
-                          RequestNotice(
-                            title: 'Could not sign in',
-                            message: error!,
-                            isError: true,
-                          ),
-                        ],
-                        const SizedBox(height: 24),
-                        FilledButton(
-                          onPressed: busy ? null : submit,
-                          child: Text(busy ? 'Signing in…' : 'Sign in'),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
+            TextButton(
+              onPressed: busy ? null : openRegistration,
+              child: const Text('Create a requester account'),
             ),
           ],
         ),
@@ -255,6 +320,33 @@ class _RequestListPageState extends State<RequestListPage> {
   bool loadingMore = false;
   int pageGeneration = 0;
   RequestDraftStore? draftStore;
+
+  void openNotifications() {
+    Navigator.push<void>(
+      context,
+      MaterialPageRoute<void>(
+        builder: (inboxContext) => NotificationInbox(
+          api: widget.api,
+          openRequest: (id) async {
+            final detail =
+                await widget.api.get('/requests/$id/') as Map<String, dynamic>;
+            if (!inboxContext.mounted) return;
+            await Navigator.push<void>(
+              inboxContext,
+              MaterialPageRoute<void>(
+                builder: (_) => RequestDetailPage(
+                  api: widget.api,
+                  request: detail,
+                  userRole: profile?['role'] as String? ?? '',
+                  onUpdated: updateRow,
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
 
   @override
   void initState() {
@@ -391,6 +483,23 @@ class _RequestListPageState extends State<RequestListPage> {
       appBar: AppBar(
         title: const Text('CampusCare'),
         actions: [
+          if (isRequester || isTechnician)
+            IconButton(
+              tooltip: 'Profile',
+              icon: const Icon(Icons.account_circle_outlined),
+              onPressed: () => Navigator.push<void>(
+                context,
+                MaterialPageRoute(
+                  builder: (_) =>
+                      ProfilePage(api: widget.api, initialProfile: profile!),
+                ),
+              ),
+            ),
+          IconButton(
+            onPressed: openNotifications,
+            tooltip: 'Notifications',
+            icon: const Icon(Icons.notifications_outlined),
+          ),
           IconButton(
             onPressed: refreshing ? null : reload,
             tooltip: 'Refresh',
@@ -599,12 +708,14 @@ class RequestDetailPage extends StatefulWidget {
     required this.userRole,
     this.fetchOnOpen = false,
     this.onUpdated,
+    this.imagePicker,
   });
   final CampusCareApi api;
   final Map<String, dynamic> request;
   final String userRole;
   final bool fetchOnOpen;
   final ValueChanged<Map<String, dynamic>>? onUpdated;
+  final ImagePicker? imagePicker;
 
   @override
   State<RequestDetailPage> createState() => _RequestDetailPageState();
@@ -616,6 +727,9 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
   bool updatingStatus = false;
   String? loadError;
   String? actionError;
+  String? pendingStatus;
+  _WorkUpdate pendingUpdate = const _WorkUpdate('');
+  bool photoUploaded = false;
 
   String get status => request['status'] as String;
 
@@ -656,36 +770,57 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
   Future<void> changeStatus(String newStatus) async {
     final oldLabel = requestLabel(status);
     final newLabel = requestLabel(newStatus);
-    final confirmed = await showDialog<bool>(
+    final update = await showDialog<_WorkUpdate>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text('$newLabel request?'),
-        content: Text('Change status from $oldLabel to $newLabel?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Confirm'),
-          ),
-        ],
+      builder: (_) => _WorkUpdateDialog(
+        imagePicker: widget.imagePicker,
+        oldLabel: oldLabel,
+        newLabel: newLabel,
+        initial: pendingStatus == newStatus
+            ? pendingUpdate
+            : const _WorkUpdate(''),
+        allowPhoto:
+            newStatus == 'resolved' &&
+            !(pendingStatus == newStatus && photoUploaded),
       ),
     );
-    if (confirmed != true || !mounted) return;
+    if (update == null || !mounted || updatingStatus) return;
+    if (pendingStatus != newStatus ||
+        update.photoKey != pendingUpdate.photoKey) {
+      photoUploaded = false;
+    }
+    pendingStatus = newStatus;
+    pendingUpdate = update;
 
     setState(() {
       updatingStatus = true;
       actionError = null;
     });
     try {
+      if (update.photo case final XFile photo when !photoUploaded) {
+        await widget.api.uploadRequestPhoto(
+          request['id'] as int,
+          path: photo.path,
+          key: update.photoKey!,
+          caption: 'After repair',
+        );
+        photoUploaded = true;
+        if (!mounted) return;
+      }
       final updated = await widget.api.post(
         '/requests/${request['id']}/transition/',
-        {'status': newStatus},
+        {
+          'status': newStatus,
+          if (update.notes.isNotEmpty) 'notes': update.notes,
+        },
       ) as Map<String, dynamic>;
       if (!mounted) return;
-      setState(() => request = updated);
+      setState(() {
+        request = {...request, ...updated};
+        pendingStatus = null;
+        pendingUpdate = const _WorkUpdate('');
+        photoUploaded = false;
+      });
       widget.onUpdated?.call(updated);
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text('Request marked $newLabel.')));
@@ -701,7 +836,8 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
   @override
   Widget build(BuildContext context) {
     final description = request['description'] as String?;
-    final history = request['status_history'] as List<dynamic>?;
+    final history = (request['status_history'] as List<dynamic>?)?.reversed;
+    final attachments = request['attachments'] as List<dynamic>?;
     final hasCurrentDetails =
         description != null && !loadingDetails && loadError == null;
     final canManageWork = widget.userRole == 'technician' && hasCurrentDetails;
@@ -775,6 +911,12 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                         const SizedBox(height: 8),
+                        if (request['building_name'] case final String building)
+                          Text('Building: $building'),
+                        if (request['facility_name'] case final String facility)
+                          Text(
+                            'Facility: $facility (${request['facility_code']})',
+                          ),
                         Text(
                           description,
                           style: Theme.of(context).textTheme.bodyLarge,
@@ -783,6 +925,35 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
                     ),
                   ),
                 ),
+              if (attachments != null) ...[
+                const SizedBox(height: 24),
+                Text(
+                  'Evidence',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                if (attachments.isEmpty) const Text('No evidence attached.'),
+                for (final entry in attachments)
+                  ListTile(
+                    leading: Icon(
+                      entry['attachment_type'] == 'photo'
+                          ? Icons.photo_outlined
+                          : Icons.description_outlined,
+                    ),
+                    title: Text(
+                      (entry['caption'] as String).isEmpty
+                          ? (entry['attachment_type'] == 'photo'
+                                ? 'Evidence photo'
+                                : 'Evidence document')
+                          : entry['caption'] as String,
+                    ),
+                    trailing: entry['attachment_type'] == 'photo'
+                        ? const Icon(Icons.chevron_right)
+                        : null,
+                    onTap: entry['attachment_type'] == 'photo'
+                        ? () => showEvidence(entry['id'] as int)
+                        : null,
+                  ),
+              ],
               if (canStartWork || canPutOnHold || canResolve) ...[
                 const SizedBox(height: 24),
                 Text(
@@ -888,4 +1059,195 @@ class _RequestDetailPageState extends State<RequestDetailPage> {
     final time = format.formatTimeOfDay(TimeOfDay.fromDateTime(date));
     return '${format.formatMediumDate(date)} · $time';
   }
+
+  void showEvidence(int attachmentId) {
+    final image = widget.api.loadEvidencePhoto(
+      request['id'] as int,
+      attachmentId,
+    );
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Evidence photo'),
+        content: FutureBuilder(
+          future: image,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return const Text(
+                'Could not open the photo. Close and try again.',
+              );
+            }
+            if (!snapshot.hasData) {
+              return const LinearProgressIndicator(
+                semanticsLabel: 'Loading evidence photo',
+              );
+            }
+            return Image.memory(
+              snapshot.data!,
+              fit: BoxFit.contain,
+              semanticLabel: 'Request evidence',
+              errorBuilder: (_, _, _) =>
+                  const Text('Photo preview unavailable.'),
+            );
+          },
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _WorkUpdate {
+  const _WorkUpdate(this.notes, {this.photo, this.photoKey});
+
+  final String notes;
+  final XFile? photo;
+  final String? photoKey;
+}
+
+class _WorkUpdateDialog extends StatefulWidget {
+  const _WorkUpdateDialog({
+    this.imagePicker,
+    required this.oldLabel,
+    required this.newLabel,
+    required this.initial,
+    required this.allowPhoto,
+  });
+
+  final String oldLabel;
+  final String newLabel;
+  final _WorkUpdate initial;
+  final bool allowPhoto;
+  final ImagePicker? imagePicker;
+
+  @override
+  State<_WorkUpdateDialog> createState() => _WorkUpdateDialogState();
+}
+
+class _WorkUpdateDialogState extends State<_WorkUpdateDialog> {
+  late String notes = widget.initial.notes;
+  late XFile? photo = widget.initial.photo;
+  late String? photoKey = widget.initial.photoKey;
+  bool picking = false;
+  String? error;
+
+  Future<void> pick(ImageSource source) async {
+    setState(() {
+      picking = true;
+      error = null;
+    });
+    try {
+      final selected = await (widget.imagePicker ?? ImagePicker()).pickImage(
+        source: source,
+        maxWidth: 1600,
+        maxHeight: 1600,
+        imageQuality: 80,
+        requestFullMetadata: false,
+      );
+      if (selected == null || !mounted) return;
+      if (await selected.length() > 5 * 1024 * 1024 ||
+          !RegExp(
+            r'\.(jpe?g|png)$',
+            caseSensitive: false,
+          ).hasMatch(selected.path)) {
+        if (mounted) {
+          setState(() => error = 'Choose a JPEG or PNG photo up to 5 MB.');
+        }
+        return;
+      }
+      if (mounted) {
+        setState(() {
+          photo = selected;
+          photoKey = const Uuid().v4();
+        });
+      }
+    } on Exception {
+      if (mounted) {
+        setState(() => error = 'Could not open the photo picker. Try again.');
+      }
+    } finally {
+      if (mounted) setState(() => picking = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
+    title: Text('${widget.newLabel} request?'),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Change status from ${widget.oldLabel} to ${widget.newLabel}?'),
+        TextFormField(
+          initialValue: notes,
+          onChanged: (value) => notes = value,
+          maxLines: 3,
+          decoration: const InputDecoration(
+            labelText: 'Status notes (optional)',
+          ),
+        ),
+        if (widget.allowPhoto) ...[
+          const SizedBox(height: 16),
+          const Text('After photo (optional)'),
+          if (photo case final XFile selected)
+            Image.file(
+              File(selected.path),
+              height: 100,
+              fit: BoxFit.contain,
+              semanticLabel: 'Selected after photo',
+              errorBuilder: (_, _, _) =>
+                  const Text('Photo preview unavailable.'),
+            ),
+          Wrap(
+            spacing: 8,
+            children: [
+              if (Platform.isAndroid || Platform.isIOS)
+                OutlinedButton(
+                  onPressed: picking ? null : () => pick(ImageSource.camera),
+                  child: const Text('Take photo'),
+                ),
+              OutlinedButton(
+                onPressed: picking ? null : () => pick(ImageSource.gallery),
+                child: const Text('Choose photo'),
+              ),
+              if (photo != null)
+                TextButton(
+                  onPressed: picking
+                      ? null
+                      : () => setState(() {
+                          photo = null;
+                          photoKey = null;
+                        }),
+                  child: const Text('Remove photo'),
+                ),
+            ],
+          ),
+          if (picking)
+            const LinearProgressIndicator(semanticsLabel: 'Preparing photo'),
+          if (error case final String message) Text(message),
+        ],
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(
+        onPressed: picking
+            ? null
+            : () => Navigator.pop(
+                context,
+                _WorkUpdate(notes.trim(), photo: photo, photoKey: photoKey),
+              ),
+        child: const Text('Confirm'),
+      ),
+    ],
+  );
 }
