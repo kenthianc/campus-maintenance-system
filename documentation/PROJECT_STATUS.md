@@ -1,8 +1,13 @@
 # Project Status
 
-Last updated on December 12, 2026.
+Last updated on December 14, 2026.
 
 ## Completed
+
+- Added an animated first-run Android welcome screen with reduced-motion support and shortcuts to sign-in and Requester registration.
+- Redesigned Android sign-in and Requester registration with password visibility controls and shared validation and loading styles.
+- Added Requester and Technician profiles with account names, roles, and private profile photos.
+- Show mobile account photos in the Maintenance Administrator request screens and Django Admin user records.
 
 - Implemented the shared CampusCare design system across the administrative site and Flutter request workflows.
 - Django backend project and five domain applications created.
@@ -62,6 +67,9 @@ The configured PostgreSQL database contains the complete initial Django and Camp
 The development dataset contains 37 users, 8 buildings, 40 facilities, 10 categories, 72 requests, 54 assignments, 272 status-history records, and 126 notifications.
 
 ## Latest verified commands
+
+- The account-flow verification passed all 45 Django tests, all 22 Flutter tests, and Flutter static analysis. Django system and migration checks passed.
+- An isolated HTTP smoke test verified Requester registration, both mobile roles' sign-in and profile photo updates, and photo retrieval in new sessions.
 
 - `manage.py check` passed with zero issues.
 - `manage.py makemigrations --check --dry-run` reported no changes.

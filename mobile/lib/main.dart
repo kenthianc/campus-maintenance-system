@@ -5,12 +5,15 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
+import 'account_form.dart';
 import 'campus_theme.dart';
 import 'campuscare_api.dart';
 import 'new_request_page.dart';
 import 'notification_inbox.dart';
+import 'profile_page.dart';
 import 'requester_registration.dart';
 import 'request_draft.dart';
+import 'welcome_page.dart';
 
 export 'campuscare_api.dart';
 
@@ -29,11 +32,16 @@ class CampusCareApp extends StatefulWidget {
 }
 
 class _CampusCareAppState extends State<CampusCareApp> {
+  static const welcomeKey = 'welcome_completed';
   late final api = widget.api ?? CampusCareApi();
   final navigator = GlobalKey<NavigatorState>();
+  final messenger = GlobalKey<ScaffoldMessengerState>();
   bool loading = true;
   bool signedIn = false;
   bool restoreFailed = false;
+  bool showWelcome = false;
+  bool leavingWelcome = false;
+  String? registeredUsername;
 
   @override
   void initState() {
@@ -59,7 +67,13 @@ class _CampusCareAppState extends State<CampusCareApp> {
     });
     try {
       final restored = await api.restore();
-      if (mounted) setState(() => signedIn = restored);
+      final needsWelcome =
+          !restored && await api.storage.read(key: welcomeKey) != 'true';
+      if (!mounted) return;
+      setState(() {
+        signedIn = restored;
+        showWelcome = needsWelcome;
+      });
     } on Exception {
       if (mounted) setState(() => restoreFailed = true);
     } finally {
@@ -67,9 +81,42 @@ class _CampusCareAppState extends State<CampusCareApp> {
     }
   }
 
+  Future<void> continueFromWelcome({required bool register}) async {
+    if (leavingWelcome) return;
+    setState(() => leavingWelcome = true);
+    try {
+      final name = register
+          ? await openRequesterRegistration(navigator.currentState!, api)
+          : registeredUsername;
+      if (!mounted || (register && name == null)) return;
+      registeredUsername = name;
+      await api.storage.write(key: welcomeKey, value: 'true');
+      if (!mounted) return;
+      setState(() => showWelcome = false);
+      if (name != null) {
+        messenger.currentState?.showSnackBar(
+          const SnackBar(
+            content: Text('Requester account created. Sign in to continue.'),
+          ),
+        );
+      }
+    } on Exception {
+      if (mounted) {
+        messenger.currentState?.showSnackBar(
+          const SnackBar(
+            content: Text('Could not save your progress. Try again.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => leavingWelcome = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => MaterialApp(
     navigatorKey: navigator,
+    scaffoldMessengerKey: messenger,
     title: 'CampusCare',
     theme: campusTheme(),
     home: loading
@@ -101,25 +148,45 @@ class _CampusCareAppState extends State<CampusCareApp> {
             api: api,
             onSignOut: () => setState(() => signedIn = false),
           )
-        : SignInPage(api: api, onSignIn: () => setState(() => signedIn = true)),
+        : showWelcome
+        ? WelcomePage(
+            onSignIn: leavingWelcome
+                ? null
+                : () => continueFromWelcome(register: false),
+            onRegister: leavingWelcome
+                ? null
+                : () => continueFromWelcome(register: true),
+          )
+        : SignInPage(
+            api: api,
+            initialUsername: registeredUsername,
+            onSignIn: () => setState(() {
+              signedIn = true;
+              registeredUsername = null;
+            }),
+          ),
   );
 }
 
 class SignInPage extends StatefulWidget {
-  const SignInPage({super.key, required this.api, required this.onSignIn});
+  const SignInPage({
+    super.key,
+    required this.api,
+    required this.onSignIn,
+    this.initialUsername,
+  });
   final CampusCareApi api;
   final VoidCallback onSignIn;
+  final String? initialUsername;
   @override
   State<SignInPage> createState() => _SignInPageState();
 }
 
 class _SignInPageState extends State<SignInPage> {
   Future<void> openRegistration() async {
-    final registered = await Navigator.push<String>(
-      context,
-      MaterialPageRoute<String>(
-        builder: (_) => RequesterRegistrationPage(api: widget.api),
-      ),
+    final registered = await openRequesterRegistration(
+      Navigator.of(context),
+      widget.api,
     );
     if (!mounted || registered == null) return;
     setState(() {
@@ -135,7 +202,7 @@ class _SignInPageState extends State<SignInPage> {
   }
 
   final formKey = GlobalKey<FormState>();
-  final username = TextEditingController();
+  late final username = TextEditingController(text: widget.initialUsername);
   final password = TextEditingController();
   String? error;
   bool busy = false;
@@ -155,7 +222,7 @@ class _SignInPageState extends State<SignInPage> {
     });
     try {
       await widget.api.signIn(username.text.trim(), password.text);
-      widget.onSignIn();
+      if (mounted) widget.onSignIn();
     } catch (exception) {
       if (mounted) {
         setState(
@@ -168,89 +235,57 @@ class _SignInPageState extends State<SignInPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: CampusContent(
-      maxWidth: 480,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
+  Widget build(BuildContext context) => AccountFormLayout(
+    title: 'Welcome back',
+    description: 'Sign in to manage campus maintenance requests.',
+    child: AutofillGroup(
+      child: Form(
+        key: formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Icon(
-              Icons.home_repair_service_outlined,
-              size: 36,
-              color: Theme.of(context).colorScheme.primary,
+            TextFormField(
+              controller: username,
+              readOnly: busy,
+              autocorrect: false,
+              textInputAction: TextInputAction.next,
+              autofillHints: const [AutofillHints.username],
+              decoration: const InputDecoration(
+                labelText: 'Username',
+                prefixIcon: Icon(Icons.person_outline),
+              ),
+              validator: (value) =>
+                  value!.trim().isEmpty ? 'Enter your username' : null,
             ),
             const SizedBox(height: 16),
-            Text(
-              'CampusCare',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.headlineSmall,
+            AccountPasswordField(
+              controller: password,
+              readOnly: busy,
+              textInputAction: TextInputAction.done,
+              autofillHints: const [AutofillHints.password],
+              onFieldSubmitted: (_) => submit(),
+              validator: (value) =>
+                  value!.isEmpty ? 'Enter your password' : null,
+            ),
+            if (error case final message?) ...[
+              const SizedBox(height: 16),
+              RequestNotice(
+                title: 'Could not sign in',
+                message: message,
+                isError: true,
+              ),
+            ],
+            const SizedBox(height: 24),
+            AccountSubmitButton(
+              label: 'Sign in',
+              pendingLabel: 'Signing in…',
+              busy: busy,
+              onPressed: submit,
             ),
             const SizedBox(height: 8),
-            const Text(
-              'Sign in to manage maintenance requests.',
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 24),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: AutofillGroup(
-                  child: Form(
-                    key: formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        TextFormField(
-                          controller: username,
-                          readOnly: busy,
-                          textInputAction: TextInputAction.next,
-                          autofillHints: const [AutofillHints.username],
-                          decoration: const InputDecoration(
-                            labelText: 'Username',
-                          ),
-                          validator: (value) => value!.trim().isEmpty
-                              ? 'Enter your username'
-                              : null,
-                        ),
-                        const SizedBox(height: 16),
-                        TextFormField(
-                          controller: password,
-                          readOnly: busy,
-                          obscureText: true,
-                          textInputAction: TextInputAction.done,
-                          autofillHints: const [AutofillHints.password],
-                          onFieldSubmitted: (_) => submit(),
-                          decoration: const InputDecoration(
-                            labelText: 'Password',
-                          ),
-                          validator: (value) =>
-                              value!.isEmpty ? 'Enter your password' : null,
-                        ),
-                        if (error != null) ...[
-                          const SizedBox(height: 16),
-                          RequestNotice(
-                            title: 'Could not sign in',
-                            message: error!,
-                            isError: true,
-                          ),
-                        ],
-                        const SizedBox(height: 24),
-                        FilledButton(
-                          onPressed: busy ? null : submit,
-                          child: Text(busy ? 'Signing in…' : 'Sign in'),
-                        ),
-                        const SizedBox(height: 8),
-                        TextButton(
-                          onPressed: busy ? null : openRegistration,
-                          child: const Text('Create a requester account'),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
+            TextButton(
+              onPressed: busy ? null : openRegistration,
+              child: const Text('Create a requester account'),
             ),
           ],
         ),
@@ -448,6 +483,18 @@ class _RequestListPageState extends State<RequestListPage> {
       appBar: AppBar(
         title: const Text('CampusCare'),
         actions: [
+          if (isRequester || isTechnician)
+            IconButton(
+              tooltip: 'Profile',
+              icon: const Icon(Icons.account_circle_outlined),
+              onPressed: () => Navigator.push<void>(
+                context,
+                MaterialPageRoute(
+                  builder: (_) =>
+                      ProfilePage(api: widget.api, initialProfile: profile!),
+                ),
+              ),
+            ),
           IconButton(
             onPressed: openNotifications,
             tooltip: 'Notifications',

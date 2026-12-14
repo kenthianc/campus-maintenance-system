@@ -8,6 +8,7 @@ The API is available under `/api/`. Protected endpoints require `Authorization: 
 | `/api/auth/register/` | POST | Public Requester registration with `username` and `password` |
 | `/api/auth/token/refresh/` | POST | Refresh token |
 | `/api/me/` | GET | Any authenticated user |
+| `/api/me/photo/` | GET, PUT | Signed-in Requester or Technician, own photo |
 | `/api/buildings/`, `/api/facilities/`, `/api/categories/` | GET | Any authenticated user |
 | `/api/requests/` | GET | Requester sees own, Technician sees active assignments, Administrator sees all |
 | `/api/requests/` | POST | Requester |
@@ -28,6 +29,8 @@ Request details and successful status updates include building and facility labe
 The OpenAPI document is at `/api/schema/` and interactive documentation is at `/api/docs/`.
 
 Attachment uploads use multipart form data with a `file` field and optional `caption`. Accepted formats are PNG, JPEG, and PDF up to 5 MB. Downloads require authentication and request access.
+
+The current-user response includes `has_profile_photo`. Profile photo uploads use a multipart `photo` field and accept JPEG or PNG up to 5 MB and 16 megapixels. A successful upload replaces the account's photo and returns the resized JPEG. GET returns that JPEG or a 404 when the account has no photo.
 
 The assignment and status workflows create in-app notifications for the affected recipients. The inbox is recipient-scoped, and opening a linked request also requires current access to that request. Push delivery remains planned.
 

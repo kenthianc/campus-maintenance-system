@@ -59,3 +59,9 @@ Hosted deployments use `config.settings_deploy` to enable HTTPS and secure cooki
 ## 2026-12-09 — Save mobile reports before uploading optional evidence
 
 Flutter stores an app-private draft per API environment and signed-in account. The client keeps the request key and the selected photo key across retries. Django scopes the request key to its requester and the photo key to the request and uploader. A replay returns the original resource, allowing a requester to recover from a dropped response without creating another request or attachment.
+
+## 2026-12-14 — Store private profile photos with accounts
+
+Store a bounded, resized JPEG in a separate account photo record. A replacement commits atomically with no file cleanup, and ordinary user queries do not fetch image bytes. The photo endpoint authorizes access against the signed-in account.
+
+The administrator web photo endpoint uses session authentication and requires the Maintenance Administrator role or Django staff permission to view or change users. Request and user list queries load photo availability without loading the JPEG bytes.

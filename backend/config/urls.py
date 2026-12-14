@@ -20,7 +20,9 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
-from accounts.views import CurrentUserView, RequesterRegistrationView
+from accounts.views import (
+    CurrentUserPhotoView, CurrentUserView, RequesterRegistrationView, administrator_profile_photo,
+)
 from facilities.views import BuildingViewSet, FacilityViewSet, ServiceCategoryViewSet
 from maintenance.views import AssignmentViewSet, MaintenanceRequestViewSet
 from maintenance import web
@@ -38,6 +40,7 @@ urlpatterns = [
     path('', web.login_entry, name='web-login-entry'),
     path('login/', web.WebLoginView.as_view(), name='web-login'),
     path('admin/', admin.site.urls),
+    path('profile-photos/<int:user_id>/', administrator_profile_photo, name='admin-profile-photo'),
     path('dashboard/', web.dashboard, name='web-dashboard'),
     path('requests/', web.request_list, name='web-request-list'),
     path('requests/<int:pk>/', web.request_detail, name='web-request-detail'),
@@ -53,6 +56,7 @@ urlpatterns = [
     path('api/auth/register/', RequesterRegistrationView.as_view(), name='requester-register'),
     path('api/auth/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
     path('api/me/', CurrentUserView.as_view(), name='current_user'),
+    path('api/me/photo/', CurrentUserPhotoView.as_view(), name='current-user-photo'),
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
     path('api/docs/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
     path('api/', include(router.urls)),

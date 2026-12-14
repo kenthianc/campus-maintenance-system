@@ -270,6 +270,30 @@ class CampusCareApi {
     return response.bodyBytes;
   }
 
+  Future<Uint8List> loadProfilePhoto() async {
+    final response = await _authorizedRequest(
+      () => request('GET', '/me/photo/', null),
+    );
+    if (response.statusCode != 200) _decode(response);
+    return response.bodyBytes;
+  }
+
+  Future<Uint8List> saveProfilePhoto(Uint8List bytes, String filename) async {
+    final response = await _authorizedRequest(() async {
+      final upload = http.MultipartRequest(
+        'PUT',
+        Uri.parse('$apiBase/me/photo/'),
+      );
+      upload.headers['Authorization'] = 'Bearer $access';
+      upload.files.add(
+        http.MultipartFile.fromBytes('photo', bytes, filename: filename),
+      );
+      return http.Response.fromStream(await client.send(upload));
+    }, timeout: const Duration(seconds: 45));
+    if (response.statusCode != 200) _decode(response);
+    return response.bodyBytes;
+  }
+
   Future<http.Response> _authorizedRequest(
     Future<http.Response> Function() send, {
     Duration timeout = const Duration(seconds: 15),

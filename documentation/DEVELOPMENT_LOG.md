@@ -1,5 +1,31 @@
 # Development Log
 
+## 2026-12-14 - Mobile account flow verification
+
+- Verified first launch, onboarding persistence, session restoration, both role sign-in flows, and compact account forms with simulated keyboard insets.
+- Verified Requester registration and both roles' photo upload and retrieval against an isolated running backend. Confirmed the profile screen and photo control on the V2520.
+- All 45 Django and 22 Flutter tests passed. The fresh Android emulator timed out during boot, so its end-to-end keyboard and gallery checks could not run.
+
+## 2026-12-14 - Profile photos in the administrator interfaces
+
+- Displayed account photos in request screens and Django Admin with initials for accounts without photos.
+- Verified the CSS build, Django system and migration checks, and all 45 Django tests, including photo permissions.
+
+## 2026-12-14 - Requester and Technician profiles
+
+- Added mobile account profiles and private photo uploads with server-side validation and resizing.
+- Verified Django system and migration checks, all 43 Django tests, Flutter analysis, and all 21 Flutter tests. Applied the reviewed account photo migration to the development database.
+
+## 2026-12-14 - Android sign-in and registration refresh
+
+- Reused the CampusCare welcome artwork in a shared account screen layout and added password visibility controls and submission feedback.
+- Flutter static analysis reported no issues and all 18 tests passed, including compact sign-in with simulated keyboard insets and Requester registration.
+
+## 2026-12-14 - Android first-run welcome
+
+- Added a CampusCare welcome screen with a staggered entrance animation and reduced-motion support.
+- Verified with Flutter widget tests that the app remembers completion, opens Requester registration from welcome, and skips onboarding when a session is restored.
+
 ## 2026-12-08 - Accessible request actions
 
 - Replaced request-table Show and Delete text links with compact eye and trash icon buttons.

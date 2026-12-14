@@ -1,8 +1,12 @@
+from io import BytesIO
+
+from PIL import Image
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
 from rest_framework.test import APITestCase
 
-from .models import User
+from .models import ProfilePhoto, User
 
 
 class CampusCareUserManagerTests(TestCase):
@@ -46,3 +50,63 @@ class RequesterRegistrationTests(APITestCase):
         self.assertEqual(weak.status_code, 400)
         self.assertIn('password', weak.data)
         self.assertFalse(User.objects.filter(username='fresh').exists())
+
+
+class ProfilePhotoTests(APITestCase):
+    def setUp(self):
+        self.requester = User.objects.create_user(username='requester')
+        self.technician = User.objects.create_user(username='tech', role=User.Role.TECHNICIAN)
+        self.url = reverse('current-user-photo')
+
+    def photo(self, color):
+        output = BytesIO()
+        Image.new('RGB', (620, 310), color).save(output, format='PNG')
+        return SimpleUploadedFile('photo.png', output.getvalue(), content_type='image/png')
+
+    def test_each_mobile_role_can_only_read_and_replace_its_own_photo(self):
+        self.client.force_authenticate(self.requester)
+        self.assertFalse(self.client.get(reverse('current_user')).data['has_profile_photo'])
+        self.assertEqual(self.client.get(self.url).status_code, 404)
+        uploaded = self.client.put(self.url, {
+            'photo': self.photo('red'), 'user': self.technician.pk,
+        }, format='multipart')
+        self.assertEqual(uploaded.status_code, 200)
+        self.assertEqual(uploaded['Content-Type'], 'image/jpeg')
+        self.assertEqual(uploaded['Cache-Control'], 'private, no-store')
+        with Image.open(BytesIO(uploaded.content)) as image:
+            self.assertEqual(image.size, (512, 256))
+        self.assertTrue(self.client.get(reverse('current_user')).data['has_profile_photo'])
+        self.assertEqual(self.client.get(self.url).content, uploaded.content)
+
+        self.client.force_authenticate(self.technician)
+        self.assertEqual(self.client.get(self.url).status_code, 404)
+        self.assertEqual(self.client.put(self.url, {
+            'photo': self.photo('green'),
+        }, format='multipart').status_code, 200)
+        replacement = self.client.put(self.url, {'photo': self.photo('blue')}, format='multipart')
+        self.assertEqual(replacement.status_code, 200)
+        self.assertEqual(self.client.get(self.url).content, replacement.content)
+        self.assertEqual(ProfilePhoto.objects.count(), 2)
+
+        self.client.force_authenticate(self.requester)
+        self.assertEqual(self.client.get(self.url).content, uploaded.content)
+
+    def test_invalid_uploads_preserve_the_current_photo(self):
+        self.client.force_authenticate(self.requester)
+        original = self.client.put(self.url, {'photo': self.photo('red')}, format='multipart')
+        for upload in (
+            SimpleUploadedFile('fake.png', b'not an image', content_type='image/png'),
+            SimpleUploadedFile('large.png', b'x' * (5 * 1024 * 1024 + 1), content_type='image/png'),
+        ):
+            with self.subTest(filename=upload.name):
+                rejected = self.client.put(self.url, {'photo': upload}, format='multipart')
+                self.assertEqual(rejected.status_code, 400)
+        self.assertEqual(self.client.get(self.url).content, original.content)
+
+    def test_requires_authentication_and_a_mobile_role(self):
+        self.assertEqual(self.client.get(self.url).status_code, 401)
+        self.assertEqual(self.client.put(self.url, {}, format='multipart').status_code, 401)
+        admin = User.objects.create_user(username='admin', role=User.Role.MAINTENANCE_ADMINISTRATOR)
+        self.client.force_authenticate(admin)
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+        self.assertEqual(self.client.put(self.url, {}, format='multipart').status_code, 403)

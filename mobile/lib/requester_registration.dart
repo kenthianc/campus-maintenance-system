@@ -1,7 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'account_form.dart';
 import 'campus_theme.dart';
 import 'campuscare_api.dart';
+
+Future<String?> openRequesterRegistration(
+  NavigatorState navigator,
+  CampusCareApi api,
+) => navigator.push<String>(
+  MaterialPageRoute<String>(
+    builder: (_) => RequesterRegistrationPage(api: api),
+  ),
+);
 
 class RequesterRegistrationPage extends StatefulWidget {
   const RequesterRegistrationPage({super.key, required this.api});
@@ -47,70 +57,64 @@ class _RequesterRegistrationPageState extends State<RequesterRegistrationPage> {
   @override
   Widget build(BuildContext context) => PopScope(
     canPop: !busy,
-    child: Scaffold(
-      appBar: AppBar(title: const Text('Create a requester account')),
-      body: CampusContent(
-        maxWidth: 480,
-        child: AutofillGroup(
-          child: Form(
-            key: form,
-            child: ListView(
-              padding: const EdgeInsets.all(24),
-              children: [
-                const Text(
-                  'Your account lets you submit and track maintenance requests.',
+    child: AccountFormLayout(
+      title: 'Create a requester account',
+      description: 'Report maintenance issues and track their progress.',
+      onBack: () => Navigator.maybePop(context),
+      child: AutofillGroup(
+        child: Form(
+          key: form,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextFormField(
+                controller: username,
+                readOnly: busy,
+                textInputAction: TextInputAction.next,
+                autocorrect: false,
+                autofillHints: const [AutofillHints.newUsername],
+                decoration: const InputDecoration(
+                  labelText: 'Username',
+                  prefixIcon: Icon(Icons.person_outline),
                 ),
+                validator: (value) =>
+                    value!.trim().isEmpty ? 'Enter a username' : null,
+              ),
+              const SizedBox(height: 16),
+              AccountPasswordField(
+                controller: password,
+                readOnly: busy,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.newPassword],
+                helperText: 'Use at least 8 characters.',
+                validator: (value) =>
+                    value!.length < 8 ? 'Enter at least 8 characters' : null,
+              ),
+              const SizedBox(height: 16),
+              AccountPasswordField(
+                label: 'Confirm password',
+                readOnly: busy,
+                textInputAction: TextInputAction.done,
+                validator: (value) =>
+                    value != password.text ? 'Passwords must match' : null,
+                onFieldSubmitted: (_) => submit(),
+              ),
+              if (error case final String message) ...[
                 const SizedBox(height: 16),
-                TextFormField(
-                  controller: username,
-                  readOnly: busy,
-                  textInputAction: TextInputAction.next,
-                  autocorrect: false,
-                  autofillHints: const [AutofillHints.newUsername],
-                  decoration: const InputDecoration(labelText: 'Username'),
-                  validator: (value) =>
-                      value!.trim().isEmpty ? 'Enter a username' : null,
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: password,
-                  readOnly: busy,
-                  obscureText: true,
-                  textInputAction: TextInputAction.next,
-                  autofillHints: const [AutofillHints.newPassword],
-                  decoration: const InputDecoration(
-                    labelText: 'Password',
-                    helperText: 'Use at least 8 characters.',
-                  ),
-                  validator: (value) =>
-                      value!.length < 8 ? 'Enter at least 8 characters' : null,
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  readOnly: busy,
-                  obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Confirm password',
-                  ),
-                  validator: (value) =>
-                      value != password.text ? 'Passwords must match' : null,
-                  onFieldSubmitted: (_) => submit(),
-                ),
-                if (error case final String message) ...[
-                  const SizedBox(height: 16),
-                  RequestNotice(
-                    title: 'Could not create account',
-                    message: message,
-                    isError: true,
-                  ),
-                ],
-                const SizedBox(height: 24),
-                FilledButton(
-                  onPressed: busy ? null : submit,
-                  child: Text(busy ? 'Creating account…' : 'Create account'),
+                RequestNotice(
+                  title: 'Could not create account',
+                  message: message,
+                  isError: true,
                 ),
               ],
-            ),
+              const SizedBox(height: 24),
+              AccountSubmitButton(
+                label: 'Create account',
+                pendingLabel: 'Creating account…',
+                busy: busy,
+                onPressed: submit,
+              ),
+            ],
           ),
         ),
       ),

@@ -12,7 +12,8 @@
     <h2 id="request-details-title">Request details</h2>
     <p class="cc-description">{{ item.description|linebreaksbr }}</p>
     <dl class="cc-meta-grid">
-      <dt>Requester</dt><dd>{{ item.requester }}</dd>
+      <dt>Requester</dt>
+      <dd class="cc-assignee">{% include 'maintenance/avatar.html' with person=item.requester show_photo=True only %}{{ item.requester }}</dd>
       <dt>Location</dt><dd>{{ item.facility.building }} · {{ item.facility }}</dd>
       <dt>Category</dt><dd>{{ item.category }}</dd>
     </dl>
@@ -37,7 +38,7 @@
       <h2 id="assignment-title">Technician assignment</h2>
       {% for assignment in item.active_assignments %}
         <div class="cc-assignee">
-          {% include 'maintenance/avatar.html' with person=assignment.technician only %}
+          {% include 'maintenance/avatar.html' with person=assignment.technician show_photo=True only %}
           <div>
             <strong>{{ assignment.technician.get_full_name|default:assignment.technician.get_username }}</strong>
             <small>Assigned <time datetime="{{ assignment.assigned_at|date:'c' }}">{{ assignment.assigned_at|date:'M j, Y' }}</time></small>
