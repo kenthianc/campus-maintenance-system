@@ -10,7 +10,8 @@ from .settings import *  # noqa: F403
 
 
 DEBUG = False
-ALLOWED_HOSTS = [host.strip() for host in os.getenv('DJANGO_ALLOWED_HOSTS', '').split(',') if host.strip()]
+configured_hosts = os.getenv('DJANGO_ALLOWED_HOSTS', os.getenv('RENDER_EXTERNAL_HOSTNAME', ''))
+ALLOWED_HOSTS = [host.strip() for host in configured_hosts.split(',') if host.strip()]
 if not ALLOWED_HOSTS or '*' in ALLOWED_HOSTS:
     raise ImproperlyConfigured('Set DJANGO_ALLOWED_HOSTS to the deployed hostnames.')
 if not base_settings.SECRET_KEY:

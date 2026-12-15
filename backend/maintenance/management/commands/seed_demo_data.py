@@ -2,6 +2,7 @@ import os
 import random
 from datetime import timedelta
 
+from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
@@ -187,7 +188,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         password = os.getenv("CAMPUSCARE_DEMO_PASSWORD")
         if not password:
-            raise CommandError("CAMPUSCARE_DEMO_PASSWORD must be set in backend/.env.")
+            raise CommandError("Set the CAMPUSCARE_DEMO_PASSWORD environment variable.")
 
         administrators = self._create_administrators(password)
         technicians = self._create_technicians(password)
@@ -236,6 +237,7 @@ class Command(BaseCommand):
 
     def _create_administrators(self, password):
         users = []
+        django_admin_enabled = not getattr(settings, "CAMPUSCARE_REVIEW_DEMO", False)
         for username, first_name, last_name, institutional_id, is_superuser in ADMINISTRATORS:
             users.append(
                 self._upsert_user(
@@ -246,8 +248,8 @@ class Command(BaseCommand):
                     institutional_id,
                     role=User.Role.MAINTENANCE_ADMINISTRATOR,
                     department="Facilities Management Office",
-                    is_staff=True,
-                    is_superuser=is_superuser,
+                    is_staff=django_admin_enabled,
+                    is_superuser=django_admin_enabled and is_superuser,
                 )
             )
         return users

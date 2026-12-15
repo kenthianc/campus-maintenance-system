@@ -65,3 +65,7 @@ Flutter stores an app-private draft per API environment and signed-in account. T
 Store a bounded, resized JPEG in a separate account photo record. A replacement commits atomically with no file cleanup, and ordinary user queries do not fetch image bytes. The photo endpoint authorizes access against the signed-in account.
 
 The administrator web photo endpoint uses session authentication and requires the Maintenance Administrator role or Django staff permission to view or change users. Request and user list queries load photo availability without loading the JPEG bytes.
+
+## 2026-12-15 — Use free hosting for the professor demo
+
+Plan a Render Free web service with Gunicorn and WhiteNoise for Django and a Supabase Free project for PostgreSQL and private attachment storage. Choose Singapore for both services. Using private object storage preserves evidence across Render restarts while keeping file access behind Django's authenticated routes. The grading demo uses synthetic data, dedicated demo accounts, Render's HTTPS hostname, and a signed Android APK. See [Phase 1 of the demo plan](DEMO_AND_RELEASE.md#phase-1--choose-the-free-host-and-demo-scope) for free-tier limits and scope.

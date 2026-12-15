@@ -4,6 +4,10 @@ All notable CampusCare project changes are recorded here.
 
 ## Unreleased
 
+### Added
+
+- Added a free demo deployment profile for Render with Supabase PostgreSQL and private attachment storage. Demo accounts use CampusCare application roles without Django Admin privileges.
+
 ### Changed
 
 - Show Requester and Technician profile photos alongside names in the maintenance workspace and in Django Admin user records.
