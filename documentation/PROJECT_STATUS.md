@@ -52,6 +52,7 @@ Last updated on December 15, 2026.
 - Added an opt-in HTTPS deployment settings profile and verified Django static asset collection.
 - Deployed the free professor demo on Render with a Supabase PostgreSQL database and private evidence storage. Verified administrator web sign-in, both mobile roles through the API, and protected evidence upload and download. [Hosted demo](https://campuscare-demo.onrender.com/)
 - Published reviewer credentials and a signed Android APK on the hosted login page. Verified the public download and both mobile queues using the installed release APK on an Android emulator. [APK release](https://github.com/kenthianc/campus-maintenance-system/releases/tag/professor-demo-v1.0.0)
+- Added the CampusCare emblem to the Android request header and a Requester Profile menu with Account and Log out actions. The Requester list uses pull-to-refresh.
 
 ## Pending
 

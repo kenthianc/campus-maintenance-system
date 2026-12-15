@@ -30,11 +30,56 @@ void main() {
       expect(api.signedInUsername, 'alex.rivera');
       await tester.tap(find.byTooltip('Profile'));
       await tester.pumpAndSettle();
+      if (role == 'Requester') {
+        expect(find.text('Log out'), findsOneWidget);
+        await tester.tap(find.text('Account'));
+        await tester.pumpAndSettle();
+      }
       expect(find.text('Alex Rivera'), findsOneWidget);
       expect(find.text(role), findsOneWidget);
       expect(find.text('AR'), findsOneWidget);
     });
   }
+
+  testWidgets(
+    'Requester header fits a narrow screen and refreshes an empty list',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 640);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final api = ProfileTestApi('requester');
+      var signedOut = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: RequestListPage(api: api, onSignOut: () => signedOut = true),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final logo = find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byType(Image),
+      );
+      final title = find.text('CampusCare');
+      expect(tester.getTopLeft(logo).dx, lessThan(tester.getTopLeft(title).dx));
+      expect(find.byTooltip('Notifications'), findsOneWidget);
+      expect(find.byTooltip('Refresh'), findsNothing);
+      expect(find.byTooltip('Sign out'), findsNothing);
+      expect(find.text('No requests yet'), findsOneWidget);
+
+      await tester.drag(find.byType(RefreshIndicator), const Offset(0, 350));
+      await tester.pumpAndSettle();
+      expect(api.requestPageLoads, 2);
+
+      await tester.tap(find.byTooltip('Profile'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Log out'));
+      await tester.pumpAndSettle();
+      expect(api.signOutCalls, 1);
+      expect(signedOut, isTrue);
+    },
+  );
 
   testWidgets(
     'photo selection uploads to the account and displays the returned photo',
@@ -66,6 +111,8 @@ class ProfileTestApi extends CampusCareApi {
   final String role;
   String? uploadedFilename;
   String? signedInUsername;
+  int requestPageLoads = 0;
+  int signOutCalls = 0;
 
   @override
   Future<void> signIn(String username, String password) async {
@@ -83,8 +130,15 @@ class ProfileTestApi extends CampusCareApi {
   };
 
   @override
-  Future<RequestPage> getRequestPage([String? next]) async =>
-      const RequestPage([], null);
+  Future<RequestPage> getRequestPage([String? next]) async {
+    requestPageLoads++;
+    return const RequestPage([], null);
+  }
+
+  @override
+  Future<void> signOut() async {
+    signOutCalls++;
+  }
 
   @override
   Future<Uint8List> saveProfilePhoto(Uint8List bytes, String filename) async {

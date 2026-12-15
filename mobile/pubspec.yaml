@@ -63,6 +63,7 @@ flutter:
   # the material Icons class.
   uses-material-design: true
   assets:
+    - assets/campuscare-emblem.webp
     - assets/campus_welcome.webp
 
   # To add assets to your application, add an assets section, like this:

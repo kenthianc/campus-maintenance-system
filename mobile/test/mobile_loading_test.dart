@@ -157,7 +157,7 @@ void main() {
       expect(find.text('Second request'), findsOneWidget);
 
       api.offline = true;
-      await tester.tap(find.byTooltip('Refresh'));
+      await tester.drag(find.byType(RefreshIndicator), const Offset(0, 350));
       await tester.pumpAndSettle();
       expect(find.text('Could not refresh requests'), findsOneWidget);
       expect(find.text('First request'), findsOneWidget);

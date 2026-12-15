@@ -300,3 +300,8 @@ The fingerprinted CampusCare stylesheet is 19,133 bytes, or 4,657 bytes when gzi
 - Deployed `3bbedf6` and verified that the public sign-in page displays three reviewer usernames, their shared demo password, and the Android download. Verified sign-in for all three reviewer roles.
 - Published the signed CampusCare 1.0.0 APK and confirmed the anonymous download matched the verified build. Installed the APK on an Android emulator and loaded the Requester and Technician queues from the hosted backend. [APK release](https://github.com/kenthianc/campus-maintenance-system/releases/tag/professor-demo-v1.0.0)
 - Passed all 47 Django tests, Django system and migration checks, Flutter analysis, and all 22 Flutter tests.
+
+## 2026-12-15 — Mobile request header and Requester menu
+
+- Added the CampusCare emblem beside the shared request header title. The Requester Profile menu opens the account screen or signs out, and the request list refreshes with a pull-down gesture.
+- Flutter analysis reported no issues and all 23 tests passed. Widget coverage verifies the header at 320 logical pixels, both Requester menu actions, pull-to-refresh on an empty list, and retention of existing requests when refresh fails.

@@ -294,6 +294,8 @@ class _SignInPageState extends State<SignInPage> {
   );
 }
 
+enum _RequesterMenuAction { account, logOut }
+
 class RequestListPage extends StatefulWidget {
   const RequestListPage({
     super.key,
@@ -320,6 +322,22 @@ class _RequestListPageState extends State<RequestListPage> {
   bool loadingMore = false;
   int pageGeneration = 0;
   RequestDraftStore? draftStore;
+
+  Future<void> openProfile() async {
+    final account = profile;
+    if (account == null) return;
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => ProfilePage(api: widget.api, initialProfile: account),
+      ),
+    );
+  }
+
+  Future<void> signOut() async {
+    await widget.api.signOut();
+    if (mounted) widget.onSignOut();
+  }
 
   void openNotifications() {
     Navigator.push<void>(
@@ -481,38 +499,69 @@ class _RequestListPageState extends State<RequestListPage> {
     final isTechnician = profile?['role'] == 'technician';
     return Scaffold(
       appBar: AppBar(
-        title: const Text('CampusCare'),
+        centerTitle: false,
+        title: const Row(
+          children: [
+            Image(
+              image: AssetImage('assets/campuscare-emblem.webp'),
+              width: 32,
+              height: 32,
+              fit: BoxFit.contain,
+              excludeFromSemantics: true,
+            ),
+            SizedBox(width: 8),
+            Flexible(
+              child: Text('CampusCare', overflow: TextOverflow.ellipsis),
+            ),
+          ],
+        ),
         actions: [
-          if (isRequester || isTechnician)
+          if (isTechnician)
             IconButton(
               tooltip: 'Profile',
               icon: const Icon(Icons.account_circle_outlined),
-              onPressed: () => Navigator.push<void>(
-                context,
-                MaterialPageRoute(
-                  builder: (_) =>
-                      ProfilePage(api: widget.api, initialProfile: profile!),
-                ),
-              ),
+              onPressed: openProfile,
             ),
           IconButton(
             onPressed: openNotifications,
             tooltip: 'Notifications',
             icon: const Icon(Icons.notifications_outlined),
           ),
-          IconButton(
-            onPressed: refreshing ? null : reload,
-            tooltip: 'Refresh',
-            icon: const Icon(Icons.refresh),
-          ),
-          IconButton(
-            onPressed: () async {
-              await widget.api.signOut();
-              if (mounted) widget.onSignOut();
-            },
-            tooltip: 'Sign out',
-            icon: const Icon(Icons.logout),
-          ),
+          if (isRequester)
+            PopupMenuButton<_RequesterMenuAction>(
+              tooltip: 'Profile',
+              icon: const Icon(Icons.account_circle_outlined),
+              onSelected: (action) async {
+                switch (action) {
+                  case _RequesterMenuAction.account:
+                    await openProfile();
+                  case _RequesterMenuAction.logOut:
+                    await signOut();
+                }
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(
+                  value: _RequesterMenuAction.account,
+                  child: Text('Account'),
+                ),
+                PopupMenuItem(
+                  value: _RequesterMenuAction.logOut,
+                  child: Text('Log out'),
+                ),
+              ],
+            )
+          else ...[
+            IconButton(
+              onPressed: refreshing ? null : reload,
+              tooltip: 'Refresh',
+              icon: const Icon(Icons.refresh),
+            ),
+            IconButton(
+              onPressed: signOut,
+              tooltip: 'Sign out',
+              icon: const Icon(Icons.logout),
+            ),
+          ],
         ],
       ),
       body: loading
