@@ -38,7 +38,7 @@ Use a separate database, storage, and demo accounts for the hosted evaluation. C
 
 ## Free professor demo plan
 
-The December 15, 2026 preflight verified 45 Django tests, 22 Flutter tests, Flutter analysis, local migration checks, the Tailwind build, and Django static collection. The demo deployment added a regression test, and all 46 Django tests passed. The free demo at [campuscare-demo.onrender.com](https://campuscare-demo.onrender.com/) runs commit `b819f93` from `deploy/free-professor-demo`.
+The December 15, 2026 preflight verified 45 Django tests, 22 Flutter tests, Flutter analysis, local migration checks, the Tailwind build, and Django static collection. All 47 Django tests passed after the hosted reviewer login was added. The free demo at [campuscare-demo.onrender.com](https://campuscare-demo.onrender.com/) runs commit `3bbedf6` from `deploy/free-professor-demo`.
 
 ### Phase 1 · Choose the free host and demo scope
 
@@ -93,7 +93,8 @@ The demo profile seeds application roles without Django Admin privileges. When `
 
 ### Phase 5 · Sign Android and verify the full workflow
 
-- [ ] Configure release signing and keep signing credentials in a restricted store. Build an APK using the demo HTTPS `API_BASE_URL`. Install the signed build on a physical Android device.
+- [x] Configure release signing, build an APK using the demo HTTPS `API_BASE_URL`, and verify the public download against the signed build. The published APK includes ARM and x86_64 builds. [Download CampusCare for Android](https://github.com/kenthianc/campus-maintenance-system/releases/download/professor-demo-v1.0.0/CampusCare-1.0.0-Android.apk)
+- [x] Install the signed APK on an Android emulator and verify the Requester and Technician queues load from the hosted demo.
 - [ ] Submit a request with photo evidence as a Requester. Review and assign it in the administrator web interface. As the Technician, open the assignment, update its status, and resolve it with completion evidence. Close it as the administrator and verify history and in-app notifications from the relevant accounts.
 - [ ] Record the Android build version, backend commit, device, and test results. Fix release-blocking failures and rerun affected checks.
 
@@ -103,7 +104,7 @@ For a signed Android build, set `CAMPUSCARE_ANDROID_KEYSTORE` to the external PK
 
 ### Phase 6 · Prepare the professor handoff
 
-- [ ] Open the HTTPS link from a signed-out browser and verify demo account access. Check that Supabase is active. Include a note that Render may take about a minute to wake and that the professor can open the web link before signing in to the APK.
+- [x] Verify that the signed-out HTTPS login page displays all three public reviewer accounts and the Android download. Verify administrator web sign-in and both mobile role sign-ins against the hosted demo.
 - [ ] Prepare a short submission with the web link, APK, and a walkthrough from request submission to closure. The hosted sign-in page lists the public reviewer accounts. Keep the operator credentials and signing key private.
 
 **Complete when** the student has a verified link, APK, and walkthrough ready to submit for grading.

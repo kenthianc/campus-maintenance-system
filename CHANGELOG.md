@@ -11,6 +11,7 @@ All notable CampusCare project changes are recorded here.
 
 ### Changed
 
+- Added the CampusCare emblem to the Android request header and grouped Requester account and logout actions in the Profile menu. Requester lists refresh with a pull-down gesture.
 - Show Requester and Technician profile photos alongside names in the maintenance workspace and in Django Admin user records.
 
 - Redesigned Android sign-in and Requester registration with an illustrated CampusCare header, password visibility controls, and submission progress.
