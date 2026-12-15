@@ -237,6 +237,16 @@ body.login { min-height: 100dvh; display: grid; place-items: center; padding: 1.
 .login .password-reset-link a { color: var(--cc-primary); font-weight: 700; }
 .login .submit-row { padding: 0; border: 0; background: transparent; }
 .login .errorlist, .login .errornote { margin: 0 0 1rem; padding: .75rem 1rem; border: 1px solid #fecaca; border-left: 4px solid #991b1b; border-radius: .5rem; background: #fee2e2; color: #7f1d1d; }
+.cc-login-demo { margin-top: 1rem; padding: .875rem; border: 1px solid var(--cc-line); border-radius: var(--cc-control-radius); background: var(--cc-canvas); }
+.cc-login-demo h2 { margin: 0 0 .5rem; color: var(--cc-text); font-size: 1rem; font-weight: 800; }
+.cc-login-demo dl { display: grid; gap: .375rem; margin: 0; }
+.cc-login-demo dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .125rem .625rem; }
+.cc-login-demo dt { margin: 0; color: var(--cc-muted); font-size: .875rem; }
+.cc-login-demo dd { margin: 0; }
+.cc-login-demo code { color: var(--cc-text); overflow-wrap: anywhere; }
+.login .cc-login-apk { display: inline-flex; min-height: 44px; align-items: center; padding: .375rem .75rem; border: 1px solid var(--cc-outline); border-radius: var(--cc-control-radius); background: var(--cc-surface); color: var(--cc-primary); font-weight: 700; }
+.cc-login-demo dl + .cc-login-apk { margin-top: .75rem; }
+.login .cc-login-apk:hover { border-color: var(--cc-primary); text-decoration: underline; }
 
 @media (max-width: 767px) {
   body.login { display: block; padding: .75rem; }

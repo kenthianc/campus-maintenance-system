@@ -220,6 +220,10 @@ class Command(BaseCommand):
         return [row[0] for row in ADMINISTRATORS + TECHNICIANS + REQUESTERS]
 
     def _upsert_user(self, password, username, first_name, last_name, institutional_id, **defaults):
+        if getattr(settings, "CAMPUSCARE_REVIEW_DEMO", False):
+            public_accounts = getattr(settings, "CAMPUSCARE_PUBLIC_DEMO_ACCOUNTS", {})
+            if username in public_accounts.values():
+                password = getattr(settings, "CAMPUSCARE_PUBLIC_DEMO_PASSWORD", "") or password
         user, _ = User.objects.update_or_create(
             username=username,
             defaults={

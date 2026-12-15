@@ -35,3 +35,7 @@ services:
         sync: false
       - key: SUPABASE_STORAGE_SECRET_KEY
         sync: false
+      - key: CAMPUSCARE_PUBLIC_DEMO_PASSWORD
+        sync: false
+      - key: CAMPUSCARE_DEMO_APK_URL
+        sync: false

@@ -10,6 +10,13 @@ from .settings_deploy import *  # noqa: F403
 
 
 CAMPUSCARE_REVIEW_DEMO = True
+CAMPUSCARE_PUBLIC_DEMO_ACCOUNTS = {
+    'Administrator (web)': 'maria.santos',
+    'Requester (Android)': 'bea.martinez',
+    'Technician (Android)': 'tech.jose.cruz',
+}
+CAMPUSCARE_PUBLIC_DEMO_PASSWORD = os.getenv('CAMPUSCARE_PUBLIC_DEMO_PASSWORD', '')
+CAMPUSCARE_DEMO_APK_URL = os.getenv('CAMPUSCARE_DEMO_APK_URL', '')
 
 required_environment = (
     'SUPABASE_DB_HOST',
