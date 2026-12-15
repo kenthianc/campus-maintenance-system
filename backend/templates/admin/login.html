@@ -52,5 +52,22 @@
       <input type="submit" value="Sign in">
     </div>
   </form>
+
+  {% if demo_password or demo_apk_url %}
+  <section class="cc-login-demo" aria-labelledby="demo-heading">
+    <h2 id="demo-heading">Professor demo</h2>
+    {% if demo_password and demo_accounts %}
+    <dl>
+      {% for role, username in demo_accounts.items %}
+      <div><dt>{{ role }}</dt><dd><code>{{ username }}</code></dd></div>
+      {% endfor %}
+      <div><dt>Shared demo password</dt><dd><code>{{ demo_password }}</code></dd></div>
+    </dl>
+    {% endif %}
+    {% if demo_apk_url %}
+    <a class="cc-login-apk" href="{{ demo_apk_url }}">Download Android APK</a>
+    {% endif %}
+  </section>
+  {% endif %}
 </div>
 {% endblock %}

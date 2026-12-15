@@ -50,6 +50,7 @@ Last updated on December 15, 2026.
 - The administrator Dashboard renders in two SQL queries, and recent requests use a creation-time index for Dashboard and queue ordering.
 - The administrator request workflow preserves queue filters and pagination and retains notes when an update fails validation.
 - Added an opt-in HTTPS deployment settings profile and verified Django static asset collection.
+- Deployed the free professor demo on Render with a Supabase PostgreSQL database and private evidence storage. Verified administrator web sign-in, both mobile roles through the API, and protected evidence upload and download. [Hosted demo](https://campuscare-demo.onrender.com/)
 
 ## Pending
 
@@ -58,13 +59,15 @@ Last updated on December 15, 2026.
 - Expand the Maintenance Administrator web interface with facility, category, and user management.
 - Add push notification delivery.
 - Expand API tests for additional edge cases and administrator workflows.
-- Provision the free professor demo with Render and Supabase, then verify HTTPS, static assets, private uploads, and the Android workflow before preparing the handoff.
+- Complete the hosted deployment review, verify the signed Android workflow on a device, and prepare the professor handoff.
 
 ## Database state
 
 The configured PostgreSQL database contains the complete initial Django and CampusCare schema. All current migrations are applied.
 
 The development dataset contains 37 users, 8 buildings, 40 facilities, 10 categories, 72 requests, 54 assignments, 272 status-history records, and 126 notifications.
+
+The separate Supabase demo database has all migrations applied and contains seeded synthetic records.
 
 ## Latest verified commands
 

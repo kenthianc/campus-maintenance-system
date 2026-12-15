@@ -38,7 +38,7 @@ Use a separate database, storage, and demo accounts for the hosted evaluation. C
 
 ## Free professor demo plan
 
-The December 15, 2026 preflight verified 45 Django tests, 22 Flutter tests, Flutter analysis, local migration checks, the Tailwind build, and Django static collection. GitHub `main` at `3207d90` matched the tested code. Hosted verification is still open. Record each phase's results against the commit actually deployed.
+The December 15, 2026 preflight verified 45 Django tests, 22 Flutter tests, Flutter analysis, local migration checks, the Tailwind build, and Django static collection. The demo deployment added a regression test, and all 46 Django tests passed. The free demo at [campuscare-demo.onrender.com](https://campuscare-demo.onrender.com/) runs commit `b819f93` from `deploy/free-professor-demo`.
 
 ### Phase 1 · Choose the free host and demo scope
 
@@ -48,11 +48,11 @@ The December 15, 2026 preflight verified 45 Django tests, 22 Flutter tests, Flut
 
 ### Phase 2 · Deploy the free demo
 
-- [ ] Deploy a recorded commit using `render.yaml`, which runs `config.settings_demo`, Gunicorn, and WhiteNoise for collected `/static/` assets. Use the Render-assigned hostname and place secrets in the service environment.
-- [ ] Connect Django to Supabase PostgreSQL using the session pooler over TLS. Disable the Supabase Data API so the existing Django API handles application access. Configure server-side S3-compatible storage for the private bucket and keep the existing authenticated download routes. [Supabase database connections](https://supabase.com/docs/guides/database/connecting-to-postgres) · [Data API configuration](https://supabase.com/docs/guides/api/securing-your-api) · [Storage authentication](https://supabase.com/docs/guides/storage/s3/authentication)
-- [ ] Apply migrations, build and collect the stylesheet, and seed synthetic data. Create fresh demo credentials for the Requester, Technician, and Maintenance Administrator roles. Record the HTTPS URL, deployed commit, and setup results.
+- [x] Deploy commit `b819f93` to Render Free using `render.yaml`, `config.settings_demo`, Gunicorn, and WhiteNoise for `/static/`. Store secrets in the service environment.
+- [x] Connect Django to Supabase PostgreSQL through the session pooler over TLS and set up the private `campuscare-evidence` bucket. Disable the Supabase Data API and keep database and file access behind Django. [Supabase database connections](https://supabase.com/docs/guides/database/connecting-to-postgres) · [Data API configuration](https://supabase.com/docs/guides/api/securing-your-api) · [Storage authentication](https://supabase.com/docs/guides/storage/s3/authentication)
+- [x] Apply the migrations, build and collect the stylesheet, and seed 37 sample users and 72 requests. Verify administrator web sign-in, Requester and Technician API sign-in, and a real evidence upload and download. Signed-out and unrelated users were denied access to the evidence.
 
-**Complete when** the demo sign-in page and API respond over HTTPS and the sample data loads.
+**Complete** The demo sign-in page and API respond over HTTPS, and the sample data loads.
 
 #### Free provider setup
 
@@ -75,7 +75,7 @@ The Render start command applies migrations. After the service starts, use an ig
 .\venv\Scripts\python.exe -c "from dotenv import load_dotenv; load_dotenv('.env.demo'); from django.core.management import execute_from_command_line; execute_from_command_line(['manage.py', 'seed_demo_data', '--settings=config.settings_demo'])"
 ```
 
-Use `admin.campuscare` for the CampusCare dashboard, `juan.delos-santos` for the Requester, and `tech.angelo.reyes` for the Technician. The demo profile seeds application roles without Django Admin privileges. Re-running the seed command refreshes the sample data and passwords.
+The demo profile seeds application roles without Django Admin privileges. When `CAMPUSCARE_PUBLIC_DEMO_PASSWORD` is configured, the login page displays that password for `maria.santos`, `bea.martinez`, and `tech.jose.cruz` only. Set the same value in the local demo environment before seeding. The other seeded accounts use `CAMPUSCARE_DEMO_PASSWORD`. Re-running the seed command refreshes the sample data and passwords. Add the verified public APK download link as `CAMPUSCARE_DEMO_APK_URL` in Render.
 
 ### Phase 3 · Resolve the deployment review and verify the demo
 
@@ -99,9 +99,11 @@ Use `admin.campuscare` for the CampusCare dashboard, `juan.delos-santos` for the
 
 **Complete when** the signed build and administrator web interface complete the workflow together on the hosted demo.
 
+For a signed Android build, set `CAMPUSCARE_ANDROID_KEYSTORE` to the external PKCS12 keystore path and `CAMPUSCARE_ANDROID_KEYSTORE_PASSWORD` to its passphrase. The signing key uses the `campuscare-demo` alias. Build from `mobile` with `flutter build apk --release --dart-define=API_BASE_URL=https://campuscare-demo.onrender.com/api` and verify the signer with `apksigner` before publishing the APK.
+
 ### Phase 6 · Prepare the professor handoff
 
 - [ ] Open the HTTPS link from a signed-out browser and verify demo account access. Check that Supabase is active. Include a note that Render may take about a minute to wake and that the professor can open the web link before signing in to the APK.
-- [ ] Prepare a short submission with the web link, APK, role-specific demo logins, and a walkthrough from request submission to closure. Share credentials privately with the professor.
+- [ ] Prepare a short submission with the web link, APK, and a walkthrough from request submission to closure. The hosted sign-in page lists the public reviewer accounts. Keep the operator credentials and signing key private.
 
 **Complete when** the student has a verified link, APK, and walkthrough ready to submit for grading.
