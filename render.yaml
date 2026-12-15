@@ -1,0 +1,37 @@
+services:
+  - type: web
+    name: campuscare-demo
+    runtime: python
+    plan: free
+    region: singapore
+    healthCheckPath: /login/
+    buildCommand: >-
+      pip install -r backend/requirements-demo.txt &&
+      npm ci --include=dev && npm run build:css &&
+      python backend/manage.py collectstatic --noinput
+    startCommand: >-
+      python backend/manage.py migrate --noinput &&
+      exec gunicorn --chdir backend --bind "0.0.0.0:$PORT" --workers 1 --threads 2 config.wsgi:application
+    envVars:
+      - key: DJANGO_SETTINGS_MODULE
+        value: config.settings_demo
+      - key: DJANGO_TRUST_PROXY_HTTPS
+        value: "1"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: PYTHON_VERSION
+        value: "3.14.7"
+      - key: NODE_VERSION
+        value: "24.21.0"
+      - key: SUPABASE_DB_HOST
+        sync: false
+      - key: SUPABASE_DB_USER
+        sync: false
+      - key: SUPABASE_DB_PASSWORD
+        sync: false
+      - key: SUPABASE_STORAGE_URL
+        sync: false
+      - key: SUPABASE_STORAGE_ACCESS_KEY
+        sync: false
+      - key: SUPABASE_STORAGE_SECRET_KEY
+        sync: false

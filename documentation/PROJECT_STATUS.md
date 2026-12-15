@@ -1,6 +1,6 @@
 # Project Status
 
-Last updated on December 14, 2026.
+Last updated on December 15, 2026.
 
 ## Completed
 
@@ -58,7 +58,7 @@ Last updated on December 14, 2026.
 - Expand the Maintenance Administrator web interface with facility, category, and user management.
 - Add push notification delivery.
 - Expand API tests for additional edge cases and administrator workflows.
-- Select a hosting platform and verify the HTTPS and static asset configuration on hosted staging.
+- Provision the free professor demo with Render and Supabase, then verify HTTPS, static assets, private uploads, and the Android workflow before preparing the handoff.
 
 ## Database state
 

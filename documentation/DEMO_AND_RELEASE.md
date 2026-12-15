@@ -34,4 +34,74 @@ Build the production stylesheet from the repository root with `npm run build:css
 
 When a reverse proxy terminates TLS, enable `DJANGO_TRUST_PROXY_HTTPS=1` only after confirming that the proxy strips inbound `X-Forwarded-Proto` values, supplies the protocol itself, and is the sole route to the application. Check HTTPS, redirects, cookies, static assets, and private downloads again on the hosted staging URL. Review subdomain HSTS and browser preloading after the deployed domains are known. [Django deployment checklist](https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/) · [Django proxy HTTPS settings](https://docs.djangoproject.com/en/5.2/ref/settings/#secure-proxy-ssl-header)
 
-Use staging or production accounts and a separate database. Configure Android builds with the corresponding HTTPS API URL. Hosted staging and automated backups depend on the hosting platform, which is still to be selected.
+Use a separate database, storage, and demo accounts for the hosted evaluation. Configure the Android demo build with the hosted HTTPS API URL.
+
+## Free professor demo plan
+
+The December 15, 2026 preflight verified 45 Django tests, 22 Flutter tests, Flutter analysis, local migration checks, the Tailwind build, and Django static collection. GitHub `main` at `3207d90` matched the tested code. Hosted verification is still open. Record each phase's results against the commit actually deployed.
+
+### Phase 1 · Choose the free host and demo scope
+
+- [x] Use a **Render Free web service** in Singapore for Django and the Render-assigned HTTPS URL. Request the service name `campuscare-demo`, subject to availability. Keep the workspace without a payment method so exceeding the included build or bandwidth allowance pauses the affected activity. The first request after 15 idle minutes can take about a minute. [Render free hosting](https://render.com/docs/free) · [Render regions](https://render.com/docs/regions)
+- [x] Use a **Supabase Free** project in Singapore for PostgreSQL and a private attachment bucket. This keeps evidence outside Render's temporary filesystem and avoids the 30-day expiration of Render's free PostgreSQL plan. Supabase includes 500 MB of database space and 1 GB of file storage, and can pause the project after a week of inactivity. Check both services before the professor opens the link. [Render free hosting](https://render.com/docs/free) · [Supabase Free limits](https://supabase.com/pricing) · [Supabase regions](https://supabase.com/docs/guides/platform/regions)
+- [x] Use synthetic data and dedicated demo accounts. Include the existing request workflow, attachments, and in-app notifications. Give the professor the administrator web link and a signed APK for the Requester and Technician screens. Public app-store distribution and additional features are outside the grading demo scope.
+
+### Phase 2 · Deploy the free demo
+
+- [ ] Deploy a recorded commit using `render.yaml`, which runs `config.settings_demo`, Gunicorn, and WhiteNoise for collected `/static/` assets. Use the Render-assigned hostname and place secrets in the service environment.
+- [ ] Connect Django to Supabase PostgreSQL using the session pooler over TLS. Disable the Supabase Data API so the existing Django API handles application access. Configure server-side S3-compatible storage for the private bucket and keep the existing authenticated download routes. [Supabase database connections](https://supabase.com/docs/guides/database/connecting-to-postgres) · [Data API configuration](https://supabase.com/docs/guides/api/securing-your-api) · [Storage authentication](https://supabase.com/docs/guides/storage/s3/authentication)
+- [ ] Apply migrations, build and collect the stylesheet, and seed synthetic data. Create fresh demo credentials for the Requester, Technician, and Maintenance Administrator roles. Record the HTTPS URL, deployed commit, and setup results.
+
+**Complete when** the demo sign-in page and API respond over HTTPS and the sample data loads.
+
+#### Free provider setup
+
+1. Create a Supabase **Free** project in Singapore. Disable the Data API, create the private `campuscare-evidence` bucket, enable the S3 protocol, and generate server-side S3 credentials.
+2. In Render, create a **Blueprint** from the repository branch containing `render.yaml`. Verify the service plan is **Free**. Render generates the Django secret and supplies the hostname to Django. Enter the six Supabase values in the Blueprint prompts. [Render Blueprint setup](https://render.com/docs/infrastructure-as-code) · [Supabase S3 setup](https://supabase.com/docs/guides/storage/s3/authentication)
+
+| Environment variable | Value |
+| --- | --- |
+| `SUPABASE_DB_HOST` | Host from Supabase **Connect → Session pooler** |
+| `SUPABASE_DB_USER` | User from **Session pooler**, including the project suffix |
+| `SUPABASE_DB_PASSWORD` | Supabase project database password |
+| `SUPABASE_STORAGE_URL` | HTTPS endpoint from Supabase Storage S3 configuration |
+| `SUPABASE_STORAGE_ACCESS_KEY` | S3 access key ID |
+| `SUPABASE_STORAGE_SECRET_KEY` | S3 secret access key |
+
+The Render start command applies migrations. After the service starts, use an ignored `backend/.env.demo` file on your workstation to seed the hosted database once. Enter the six Supabase settings above, the deployed hostname as `DJANGO_ALLOWED_HOSTS`, a local command-only `DJANGO_SECRET_KEY`, and a new `CAMPUSCARE_DEMO_PASSWORD` for the review accounts. Run these commands from `backend`.
+
+```powershell
+.\venv\Scripts\python.exe -m pip install -r requirements-demo.txt
+.\venv\Scripts\python.exe -c "from dotenv import load_dotenv; load_dotenv('.env.demo'); from django.core.management import execute_from_command_line; execute_from_command_line(['manage.py', 'seed_demo_data', '--settings=config.settings_demo'])"
+```
+
+Use `admin.campuscare` for the CampusCare dashboard, `juan.delos-santos` for the Requester, and `tech.angelo.reyes` for the Technician. The demo profile seeds application roles without Django Admin privileges. Re-running the seed command refreshes the sample data and passwords.
+
+### Phase 3 · Resolve the deployment review and verify the demo
+
+- [ ] Run `manage.py check --deploy` using the hosted configuration. Resolve the OpenAPI enum naming warning with stable schema names and review any schema changes, or document why the warning is accepted for this release.
+- [ ] Review HSTS subdomains and preload separately against the actual domains. Record the chosen policy and the disposition of both warnings.
+- [ ] Verify the certificate, HTTP-to-HTTPS redirect, proxy behavior, secure session and CSRF cookies, fingerprinted static assets, and authenticated evidence downloads. Confirm that signed-out and unauthorized users are denied access to private files.
+
+**Complete when** all three known deployment warnings have a recorded disposition and the hosted checks pass.
+
+### Phase 4 · Save a demo recovery copy
+
+- [ ] Make a manual database export and copy the synthetic evidence files to private local storage. Verify that the database export can be read and the evidence copy contains the sample files.
+
+**Complete when** the grading demo has a usable local recovery copy.
+
+### Phase 5 · Sign Android and verify the full workflow
+
+- [ ] Configure release signing and keep signing credentials in a restricted store. Build an APK using the demo HTTPS `API_BASE_URL`. Install the signed build on a physical Android device.
+- [ ] Submit a request with photo evidence as a Requester. Review and assign it in the administrator web interface. As the Technician, open the assignment, update its status, and resolve it with completion evidence. Close it as the administrator and verify history and in-app notifications from the relevant accounts.
+- [ ] Record the Android build version, backend commit, device, and test results. Fix release-blocking failures and rerun affected checks.
+
+**Complete when** the signed build and administrator web interface complete the workflow together on the hosted demo.
+
+### Phase 6 · Prepare the professor handoff
+
+- [ ] Open the HTTPS link from a signed-out browser and verify demo account access. Check that Supabase is active. Include a note that Render may take about a minute to wake and that the professor can open the web link before signing in to the APK.
+- [ ] Prepare a short submission with the web link, APK, role-specific demo logins, and a walkthrough from request submission to closure. Share credentials privately with the professor.
+
+**Complete when** the student has a verified link, APK, and walkthrough ready to submit for grading.

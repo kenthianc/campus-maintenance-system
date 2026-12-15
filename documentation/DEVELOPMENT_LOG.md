@@ -288,3 +288,8 @@ The fingerprinted CampusCare stylesheet is 19,133 bytes, or 4,657 bytes when gzi
 
 - Added account creation to mobile sign-in. Registration uses a username and password, applies Django password validation, and assigns only the Requester role.
 - Passed 40 Django tests and 15 Flutter tests, along with the migration dry run and Flutter analysis. The tests cover public access, privilege restrictions, duplicate usernames, invalid passwords, and the return to sign-in after registration.
+
+## 2026-12-15 — Free professor demo deployment preparation
+
+- Added a Render Free Blueprint and a demo settings profile for Supabase PostgreSQL, private evidence storage, and compressed static assets. The demo seed creates CampusCare role accounts without Django Admin privileges.
+- Passed 46 Django tests and the system, migration dry-run, and applied-migration checks. The local demo profile collected 159 static files and passed checks for HTTPS redirects, secure cookies, fingerprinted CSS, and private media routing. Hosted service verification remains pending.
