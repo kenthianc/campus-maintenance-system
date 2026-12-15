@@ -1,5 +1,6 @@
 from urllib.parse import urlencode
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth.decorators import login_required
@@ -47,6 +48,16 @@ class WebLoginView(LoginView):
 
     def get_redirect_url(self):
         return ''
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        if getattr(settings, 'CAMPUSCARE_REVIEW_DEMO', False):
+            context.update(
+                demo_accounts=getattr(settings, 'CAMPUSCARE_PUBLIC_DEMO_ACCOUNTS', {}),
+                demo_password=getattr(settings, 'CAMPUSCARE_PUBLIC_DEMO_PASSWORD', ''),
+                demo_apk_url=getattr(settings, 'CAMPUSCARE_DEMO_APK_URL', ''),
+            )
+        return context
 
 
 @require_POST

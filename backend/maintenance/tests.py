@@ -1,12 +1,43 @@
+import os
+from io import StringIO
+from unittest.mock import patch
+
 from django.core.exceptions import ValidationError
+from django.core.management import call_command
 from django.db import IntegrityError, transaction
-from django.test import TestCase
+from django.test import TestCase, override_settings
 
 from accounts.models import User
 from facilities.models import Building, Facility, ServiceCategory
 
 from .models import Assignment, MaintenanceRequest, StatusHistory
 from .services import transition_request
+
+
+class DemoSeedTests(TestCase):
+    @override_settings(
+        CAMPUSCARE_REVIEW_DEMO=True,
+        CAMPUSCARE_PUBLIC_DEMO_ACCOUNTS={"Administrator (web)": "maria.santos"},
+        CAMPUSCARE_PUBLIC_DEMO_PASSWORD="Public-review-test-password",
+        PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"],
+    )
+    def test_review_accounts_can_use_campuscare_without_django_admin_access(self):
+        password = "Hosted-demo-test-password"
+        with patch.dict(os.environ, {"CAMPUSCARE_DEMO_PASSWORD": password}):
+            call_command("seed_demo_data", stdout=StringIO())
+
+        self.assertFalse(User.objects.filter(is_superuser=True).exists())
+        self.assertFalse(User.objects.filter(is_staff=True).exists())
+        reviewer = User.objects.get(username="admin.campuscare")
+        self.assertEqual(reviewer.role, User.Role.MAINTENANCE_ADMINISTRATOR)
+        self.assertTrue(reviewer.check_password(password))
+        self.assertFalse(reviewer.check_password("Public-review-test-password"))
+        reviewer = User.objects.get(username="maria.santos")
+        response = self.client.post("/login/", {
+            "username": reviewer.username, "password": "Public-review-test-password",
+        })
+        self.assertRedirects(response, "/dashboard/")
+        self.assertRedirects(self.client.get("/admin/"), "/admin/login/?next=/admin/")
 
 
 class MaintenanceTestCase(TestCase):

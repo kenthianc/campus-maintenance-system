@@ -90,6 +90,20 @@ class AdministratorWebTests(TestCase):
         response = self.client.get(reverse('web-login-entry'))
         self.assertRedirects(response, reverse('web-login'))
 
+    @override_settings(
+        CAMPUSCARE_PUBLIC_DEMO_ACCOUNTS={'Administrator (web)': 'review.admin'},
+        CAMPUSCARE_PUBLIC_DEMO_PASSWORD='Public-review-test-password',
+        CAMPUSCARE_DEMO_APK_URL='https://downloads.example.com/campuscare.apk',
+    )
+    def test_review_details_appear_only_on_hosted_campuscare_login(self):
+        self.assertNotContains(self.client.get(reverse('web-login')), 'review.admin')
+        with override_settings(CAMPUSCARE_REVIEW_DEMO=True):
+            login_page = self.client.get(reverse('web-login'))
+            self.assertContains(login_page, 'review.admin')
+            self.assertContains(login_page, 'Public-review-test-password')
+            self.assertContains(login_page, 'href="https://downloads.example.com/campuscare.apk"')
+            self.assertNotContains(self.client.get(reverse('admin:login')), 'review.admin')
+
     def test_campuscare_login_redirects_to_dashboard_even_with_admin_return_target(self):
         url = reverse('web-login')
         login_page = self.client.get(url)

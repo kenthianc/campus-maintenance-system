@@ -1,6 +1,6 @@
 # Project Status
 
-Last updated on December 14, 2026.
+Last updated on December 15, 2026.
 
 ## Completed
 
@@ -50,6 +50,8 @@ Last updated on December 14, 2026.
 - The administrator Dashboard renders in two SQL queries, and recent requests use a creation-time index for Dashboard and queue ordering.
 - The administrator request workflow preserves queue filters and pagination and retains notes when an update fails validation.
 - Added an opt-in HTTPS deployment settings profile and verified Django static asset collection.
+- Deployed the free professor demo on Render with a Supabase PostgreSQL database and private evidence storage. Verified administrator web sign-in, both mobile roles through the API, and protected evidence upload and download. [Hosted demo](https://campuscare-demo.onrender.com/)
+- Published reviewer credentials and a signed Android APK on the hosted login page. Verified the public download and both mobile queues using the installed release APK on an Android emulator. [APK release](https://github.com/kenthianc/campus-maintenance-system/releases/tag/professor-demo-v1.0.0)
 
 ## Pending
 
@@ -58,13 +60,15 @@ Last updated on December 14, 2026.
 - Expand the Maintenance Administrator web interface with facility, category, and user management.
 - Add push notification delivery.
 - Expand API tests for additional edge cases and administrator workflows.
-- Select a hosting platform and verify the HTTPS and static asset configuration on hosted staging.
+- Complete the hosted deployment review, run the full request workflow with the signed Android build, and prepare the professor handoff.
 
 ## Database state
 
 The configured PostgreSQL database contains the complete initial Django and CampusCare schema. All current migrations are applied.
 
 The development dataset contains 37 users, 8 buildings, 40 facilities, 10 categories, 72 requests, 54 assignments, 272 status-history records, and 126 notifications.
+
+The separate Supabase demo database has all migrations applied and contains seeded synthetic records.
 
 ## Latest verified commands
 

@@ -4,6 +4,9 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val releaseKeystore = providers.environmentVariable("CAMPUSCARE_ANDROID_KEYSTORE")
+val releaseKeystorePassword = providers.environmentVariable("CAMPUSCARE_ANDROID_KEYSTORE_PASSWORD")
+
 android {
     namespace = "com.campuscare.mobile"
     compileSdk = flutter.compileSdkVersion
@@ -29,11 +32,22 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (releaseKeystore.isPresent) {
+            create("campuscareRelease") {
+                storeFile = file(releaseKeystore.get())
+                storeType = "PKCS12"
+                storePassword = releaseKeystorePassword.get()
+                keyAlias = "campuscare-demo"
+                keyPassword = releaseKeystorePassword.get()
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Preserve local release-mode runs when an external keystore is absent.
+            signingConfig = signingConfigs.findByName("campuscareRelease") ?: signingConfigs.getByName("debug")
         }
     }
 }
